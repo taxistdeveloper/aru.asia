@@ -230,8 +230,10 @@ ob_start();
             box-shadow: 0 2px 8px rgba(245, 87, 108, 0.4);
         }
 
-        /* Улучшение datetime-local на мобильных */
-        .date-create-form input[type="datetime-local"] {
+        /* Улучшение date/time на мобильных */
+        .date-create-form input[type="datetime-local"],
+        .date-create-form input[type="date"],
+        .date-create-form input[type="time"] {
             min-height: 52px;
             cursor: pointer;
         }
@@ -400,22 +402,41 @@ ob_start();
                     <?php endif; ?>
                 </div>
 
+                <input type="hidden" id="date_time" name="date_time" value="">
+
                 <div class="mb-3">
-                    <label for="date_time" class="form-label">
+                    <label for="date_part" class="form-label">
                         <i class="bi bi-calendar-event-fill"></i>
-                        Дата и время *
+                        Дата свидания *
                     </label>
-                    <input type="datetime-local"
+                    <input type="date"
                         class="form-control"
-                        id="date_time"
-                        name="date_time"
-                        min="<?= date('Y-m-d\TH:i') ?>"
-                        max="<?= Helper::getMaxPlanningDateTimeLocal() ?>"
-                        aria-describedby="date_time_hint"
+                        id="date_part"
+                        min="<?= date('Y-m-d') ?>"
+                        max="<?= date('Y-m-d', Helper::getMaxPlanningTimestamp()) ?>"
+                        aria-describedby="date_time_hint date_part_error"
                         required>
+                    <div id="date_part_error" class="invalid-feedback" role="alert">
+                        Выберите дату от <?= date('d.m.Y') ?> до <?= date('d.m.Y', Helper::getMaxPlanningTimestamp()) ?> (в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня).
+                    </div>
                     <small id="date_time_hint" class="form-text text-muted">
                         Укажите дату от сегодня в пределах <?= Helper::getMaxPlanningDays() ?> дней.
                     </small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="time_part" class="form-label">
+                        <i class="bi bi-clock-fill"></i>
+                        Время свидания *
+                    </label>
+                    <input type="time"
+                        class="form-control"
+                        id="time_part"
+                        aria-describedby="time_part_error"
+                        required>
+                    <div id="time_part_error" class="invalid-feedback" role="alert">
+                        Укажите время свидания.
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-lg btn-free-date">
@@ -429,57 +450,171 @@ ob_start();
 
 <script>
     const dateTimeInput = document.getElementById('date_time');
+    const datePartInput = document.getElementById('date_part');
+    const timePartInput = document.getElementById('time_part');
+    const datePartErrorEl = document.getElementById('date_part_error');
+    const timePartErrorEl = document.getElementById('time_part_error');
+    const dateCreateForm = document.querySelector('.date-create-form');
     const appTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
     const serverRenderTimestampMs = <?= time() * 1000 ?>;
     const clientRenderTimestampMs = Date.now();
-    const dateTimeUnderflowMsg = 'Нельзя указать прошедшую дату и время.\nВыберите другую дату.';
-    const dateTimeOverflowMsg = 'Не более <?= Helper::getMaxPlanningDays() ?> дней.\nВыберите другую дату.';
+    const fallbackMinDate = <?= json_encode(date('Y-m-d')) ?>;
+    const maxDateTime = <?= json_encode(Helper::getMaxPlanningDateTimeLocal()) ?>;
+    const maxDate = <?= json_encode(date('Y-m-d', Helper::getMaxPlanningTimestamp())) ?>;
+    const maxDateDisplay = <?= json_encode(date('d.m.Y', Helper::getMaxPlanningTimestamp())) ?>;
+    const maxDateTimeDisplay = <?= json_encode(date('d.m.Y H:i', Helper::getMaxPlanningTimestamp())) ?>;
+    const maxPlanningDays = <?= (int) Helper::getMaxPlanningDays() ?>;
+    const dateOverflowMsg = 'Нельзя указать дату позже ' + maxDateDisplay + ' (не более ' + maxPlanningDays + ' дней от сегодня).';
+    const dateTimeOverflowMsg = 'Нельзя указать дату и время позже ' + maxDateTimeDisplay + ' (не более ' + maxPlanningDays + ' дней от сегодня).';
+    const dateTimeUnderflowMsg = 'Нельзя указать прошедшее время для сегодняшней даты.';
+    const dateRequiredMsg = 'Укажите дату свидания.';
+    const timeRequiredMsg = 'Укажите время свидания.';
 
-    function getCurrentAppDateTimeLocal() {
+    function getCurrentAppDateTimeParts() {
         const elapsedMs = Date.now() - clientRenderTimestampMs;
         const appNow = new Date(serverRenderTimestampMs + elapsedMs + appTimezoneOffsetMinutes * 60000);
         const pad = function(n) {
             return String(n).padStart(2, '0');
         };
-        return appNow.getUTCFullYear() + '-' + pad(appNow.getUTCMonth() + 1) + '-' + pad(appNow.getUTCDate()) +
-            'T' + pad(appNow.getUTCHours()) + ':' + pad(appNow.getUTCMinutes());
+        const date = appNow.getUTCFullYear() + '-' + pad(appNow.getUTCMonth() + 1) + '-' + pad(appNow.getUTCDate());
+        const time = pad(appNow.getUTCHours()) + ':' + pad(appNow.getUTCMinutes());
+        return { date: date, time: time, dateTime: date + 'T' + time };
     }
 
-    function validateDateTimeRange() {
-        if (!dateTimeInput) return;
-        const val = (dateTimeInput.value || '').trim();
-        const currentMin = getCurrentAppDateTimeLocal();
-        dateTimeInput.min = currentMin;
+    function formatIsoDateDisplay(isoDate) {
+        const parts = (isoDate || '').split('-');
+        return parts.length === 3 ? (parts[2] + '.' + parts[1] + '.' + parts[0]) : isoDate;
+    }
 
-        if (dateTimeInput.validity.rangeUnderflow || (val && val < currentMin)) {
-            dateTimeInput.setCustomValidity(dateTimeUnderflowMsg);
-        } else if (dateTimeInput.validity.rangeOverflow) {
-            dateTimeInput.setCustomValidity(dateTimeOverflowMsg);
-        } else {
-            dateTimeInput.setCustomValidity('');
+    function syncHiddenDateTime() {
+        if (!dateTimeInput) return '';
+        const dateVal = datePartInput ? (datePartInput.value || '').trim() : '';
+        const timeVal = timePartInput ? (timePartInput.value || '').trim() : '';
+        dateTimeInput.value = (dateVal && timeVal) ? (dateVal + 'T' + timeVal) : '';
+        return dateTimeInput.value;
+    }
+
+    function isDateUnderflow() {
+        if (!datePartInput) return false;
+        const effectiveMinDate = getCurrentAppDateTimeParts().date || fallbackMinDate;
+        datePartInput.min = effectiveMinDate;
+        const dateVal = (datePartInput.value || '').trim();
+        return Boolean((dateVal && effectiveMinDate && dateVal < effectiveMinDate) || datePartInput.validity.rangeUnderflow);
+    }
+
+    function isDateOverflow() {
+        if (!datePartInput) return false;
+        const dateVal = (datePartInput.value || '').trim();
+        return Boolean((dateVal && maxDate && dateVal > maxDate) || datePartInput.validity.rangeOverflow);
+    }
+
+    function isDateTimeUnderflow() {
+        const dateVal = datePartInput ? (datePartInput.value || '').trim() : '';
+        const timeVal = timePartInput ? (timePartInput.value || '').trim() : '';
+        if (!dateVal || !timeVal) return false;
+        return (dateVal + 'T' + timeVal) < getCurrentAppDateTimeParts().dateTime;
+    }
+
+    function isDateTimeOverflow() {
+        const dateVal = datePartInput ? (datePartInput.value || '').trim() : '';
+        const timeVal = timePartInput ? (timePartInput.value || '').trim() : '';
+        if (!dateVal || !timeVal || !maxDateTime) return false;
+        return (dateVal + 'T' + timeVal) > maxDateTime;
+    }
+
+    function setDateFieldError(inputEl, errorEl, msg, showPopup) {
+        if (!inputEl) return;
+        if (errorEl) {
+            errorEl.textContent = msg;
+        }
+        inputEl.classList.add('is-invalid');
+        inputEl.setCustomValidity(msg);
+        if (showPopup && typeof inputEl.reportValidity === 'function') {
+            inputEl.reportValidity();
         }
     }
 
-    if (dateTimeInput) {
-        dateTimeInput.addEventListener('invalid', function() {
-            if (this.validity.rangeUnderflow) {
-                this.setCustomValidity(dateTimeUnderflowMsg);
-            } else if (this.validity.rangeOverflow) {
-                this.setCustomValidity(dateTimeOverflowMsg);
-            }
-        });
-
-        dateTimeInput.addEventListener('input', validateDateTimeRange);
-        dateTimeInput.addEventListener('change', validateDateTimeRange);
+    function clearDateFieldError(inputEl) {
+        if (!inputEl) return;
+        inputEl.classList.remove('is-invalid');
+        inputEl.setCustomValidity('');
     }
 
-    const dateCreateForm = document.querySelector('.date-create-form');
+    function validateDateRange(showPopup, requireNonEmpty) {
+        syncHiddenDateTime();
+        let firstFailed = null;
+        const effectiveMinDate = getCurrentAppDateTimeParts().date || fallbackMinDate;
+        const dateUnderflowMsg = 'Нельзя указать прошедшую дату (раньше ' + formatIsoDateDisplay(effectiveMinDate) + ').';
+        const dateVal = datePartInput ? (datePartInput.value || '').trim() : '';
+        const timeVal = timePartInput ? (timePartInput.value || '').trim() : '';
+
+        if (datePartInput) {
+            if (isDateUnderflow()) {
+                setDateFieldError(datePartInput, datePartErrorEl, dateUnderflowMsg, showPopup);
+                firstFailed = datePartInput;
+            } else if (isDateOverflow()) {
+                setDateFieldError(datePartInput, datePartErrorEl, dateOverflowMsg, showPopup);
+                firstFailed = datePartInput;
+            } else if (requireNonEmpty && !dateVal) {
+                setDateFieldError(datePartInput, datePartErrorEl, dateRequiredMsg, false);
+                firstFailed = datePartInput;
+            } else {
+                clearDateFieldError(datePartInput);
+            }
+        }
+
+        if (timePartInput) {
+            if (!isDateUnderflow() && !isDateOverflow() && isDateTimeUnderflow()) {
+                setDateFieldError(timePartInput, timePartErrorEl, dateTimeUnderflowMsg, showPopup && !firstFailed);
+                if (!firstFailed) firstFailed = timePartInput;
+            } else if (!isDateUnderflow() && !isDateOverflow() && isDateTimeOverflow()) {
+                setDateFieldError(timePartInput, timePartErrorEl, dateTimeOverflowMsg, showPopup && !firstFailed);
+                if (!firstFailed) firstFailed = timePartInput;
+            } else if (requireNonEmpty && !timeVal) {
+                setDateFieldError(timePartInput, timePartErrorEl, timeRequiredMsg, false);
+                if (!firstFailed) firstFailed = timePartInput;
+            } else {
+                clearDateFieldError(timePartInput);
+            }
+        }
+
+        return firstFailed;
+    }
+
+    if (datePartInput) {
+        datePartInput.addEventListener('invalid', function() {
+            validateDateRange(false, true);
+        });
+        datePartInput.addEventListener('input', function() {
+            validateDateRange(false, false);
+        });
+        datePartInput.addEventListener('change', function() {
+            validateDateRange(true, false);
+        });
+    }
+
+    if (timePartInput) {
+        timePartInput.addEventListener('invalid', function() {
+            validateDateRange(false, true);
+        });
+        timePartInput.addEventListener('input', function() {
+            validateDateRange(false, false);
+        });
+        timePartInput.addEventListener('change', function() {
+            validateDateRange(true, false);
+        });
+    }
+
     if (dateCreateForm) {
         dateCreateForm.addEventListener('submit', function(e) {
-            validateDateTimeRange();
-            if (dateTimeInput && !dateTimeInput.checkValidity()) {
+            const firstInvalidDateEl = validateDateRange(false, true);
+            if (firstInvalidDateEl) {
                 e.preventDefault();
-                dateTimeInput.reportValidity();
+                firstInvalidDateEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (typeof firstInvalidDateEl.reportValidity === 'function') {
+                    firstInvalidDateEl.reportValidity();
+                }
+                firstInvalidDateEl.focus();
             }
         });
     }

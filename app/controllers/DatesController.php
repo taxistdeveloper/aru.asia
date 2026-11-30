@@ -228,7 +228,7 @@ class DatesController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dateTime = trim($_POST['date_time'] ?? '');
-            $dateError = Helper::validatePlanningDateTime($dateTime);
+            $dateError = $dateTime === '' ? 'Укажите дату и время свидания' : Helper::validatePlanningDateTime($dateTime);
             if ($dateError !== null) {
                 $categories = $this->categoryModel->getAllActive();
                 View::render('dates/create', [
@@ -368,7 +368,7 @@ class DatesController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dateTime = trim($_POST['date_time'] ?? '');
-            $dateError = Helper::validatePlanningDateTime($dateTime);
+            $dateError = $dateTime === '' ? 'Укажите дату и время свидания' : Helper::validatePlanningDateTime($dateTime);
             if ($dateError !== null) {
                 $_SESSION['error_message'] = $dateError;
                 Helper::redirect('dates/edit?id=' . (int)$dateId);
