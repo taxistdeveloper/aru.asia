@@ -1202,7 +1202,7 @@ class User
                 return 'вчера в ' . $activityAt->format('H:i');
             }
 
-            return 'был ' . $activityAt->format('d.m.Y H:i');
+            return '';
         } catch (Exception $e) {
             return '';
         }
