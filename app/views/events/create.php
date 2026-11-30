@@ -236,8 +236,10 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
             margin-bottom: 0;
         }
 
-        /* Улучшение datetime-local на мобильных */
+        /* Улучшение date/time на мобильных */
         .event-create-form input[type="datetime-local"],
+        .event-create-form input[type="date"],
+        .event-create-form input[type="time"],
         .event-create-form input[type="number"] {
             min-height: 52px;
             cursor: pointer;
@@ -918,21 +920,34 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
                     </div> -->
                 </div>
 
+                <input type="hidden" id="event_date" name="event_date" value="">
+
                 <div class="mb-3">
-                    <label for="event_date" class="form-label">Дата и время проведения *</label>
-                    <input type="datetime-local"
+                    <label for="event_date_part" class="form-label">Дата проведения *</label>
+                    <input type="date"
                         class="form-control"
-                        id="event_date"
-                        name="event_date"
-                        max="<?= Helper::getMaxPlanningDateTimeLocal() ?>"
-                        aria-describedby="event_date_hint event_date_error"
+                        id="event_date_part"
+                        max="<?= date('Y-m-d', Helper::getMaxPlanningTimestamp()) ?>"
+                        aria-describedby="event_date_hint event_date_part_error"
                         required>
-                    <div id="event_date_error" class="invalid-feedback" role="alert">
-                        Нельзя указать дату позже <?= date('d.m.Y H:i', Helper::getMaxPlanningTimestamp()) ?> — выберите дату в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня.
+                    <div id="event_date_part_error" class="invalid-feedback" role="alert">
+                        Нельзя указать дату позже <?= date('d.m.Y', Helper::getMaxPlanningTimestamp()) ?> — выберите дату в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня.
                     </div>
                     <small id="event_date_hint" class="form-text text-muted">
                         Укажите дату в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня.
                     </small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="event_time_part" class="form-label">Время проведения *</label>
+                    <input type="time"
+                        class="form-control"
+                        id="event_time_part"
+                        aria-describedby="event_time_part_error"
+                        required>
+                    <div id="event_time_part_error" class="invalid-feedback" role="alert">
+                        Укажите время проведения мероприятия.
+                    </div>
                 </div>
 
                 <div class="mb-3" style="position: relative;">
@@ -2819,6 +2834,8 @@ out skel qt;`;
     function initEventLiveDemo() {
         const titleInput = document.getElementById('title');
         const dateInput = document.getElementById('event_date');
+        const datePartInput = document.getElementById('event_date_part');
+        const timePartInput = document.getElementById('event_time_part');
         const demoTitle = document.getElementById('eventLiveDemoTitle');
         const demoTime = document.getElementById('eventLiveDemoTimeSpan');
 
@@ -2834,17 +2851,21 @@ out skel qt;`;
             if (!demoTime) {
                 return;
             }
-            const f = dateInput && dateInput.value ? formatEventDateTimeLocal(dateInput.value) : '';
+            const dateVal = datePartInput ? datePartInput.value.trim() : '';
+            const timeVal = timePartInput ? timePartInput.value.trim() : '';
+            const combined = (dateVal && timeVal) ? (dateVal + 'T' + timeVal) : (dateInput ? dateInput.value : '');
+            const f = combined ? formatEventDateTimeLocal(combined) : '';
             demoTime.textContent = f || 'Укажите дату и время проведения ниже';
         }
 
         if (titleInput) {
             titleInput.addEventListener('input', syncTitle);
         }
-        if (dateInput) {
-            dateInput.addEventListener('change', syncDate);
-            dateInput.addEventListener('input', syncDate);
-        }
+        [datePartInput, timePartInput, dateInput].forEach(function(el) {
+            if (!el) return;
+            el.addEventListener('change', syncDate);
+            el.addEventListener('input', syncDate);
+        });
         syncTitle();
         syncDate();
     }
@@ -3242,63 +3263,112 @@ out skel qt;`;
 
 <script>
     const eventDateInput = document.getElementById('event_date');
-    const eventDateErrorEl = document.getElementById('event_date_error');
+    const eventDatePartInput = document.getElementById('event_date_part');
+    const eventTimePartInput = document.getElementById('event_time_part');
+    const eventDatePartErrorEl = document.getElementById('event_date_part_error');
+    const eventTimePartErrorEl = document.getElementById('event_time_part_error');
     const eventCreateForm = document.querySelector('.event-create-form');
     const maxEventDateTime = <?= json_encode(Helper::getMaxPlanningDateTimeLocal()) ?>;
+    const maxEventDate = <?= json_encode(date('Y-m-d', Helper::getMaxPlanningTimestamp())) ?>;
+    const maxEventDateDisplay = <?= json_encode(date('d.m.Y', Helper::getMaxPlanningTimestamp())) ?>;
     const maxEventDateTimeDisplay = <?= json_encode(date('d.m.Y H:i', Helper::getMaxPlanningTimestamp())) ?>;
     const maxEventPlanningDays = <?= (int) Helper::getMaxPlanningDays() ?>;
-    const eventDateOverflowMsg = 'Нельзя указать дату позже ' + maxEventDateTimeDisplay + ' (не более ' + maxEventPlanningDays + ' дней от сегодня).';
-    const eventDateRequiredMsg = 'Укажите дату и время проведения мероприятия.';
+    const eventDateOverflowMsg = 'Нельзя указать дату позже ' + maxEventDateDisplay + ' (не более ' + maxEventPlanningDays + ' дней от сегодня).';
+    const eventDateTimeOverflowMsg = 'Нельзя указать дату и время позже ' + maxEventDateTimeDisplay + ' (не более ' + maxEventPlanningDays + ' дней от сегодня).';
+    const eventDateRequiredMsg = 'Укажите дату проведения мероприятия.';
+    const eventTimeRequiredMsg = 'Укажите время проведения мероприятия.';
+
+    function syncHiddenEventDate() {
+        if (!eventDateInput) return '';
+        const dateVal = eventDatePartInput ? (eventDatePartInput.value || '').trim() : '';
+        const timeVal = eventTimePartInput ? (eventTimePartInput.value || '').trim() : '';
+        eventDateInput.value = (dateVal && timeVal) ? (dateVal + 'T' + timeVal) : '';
+        return eventDateInput.value;
+    }
 
     function isEventDateOverflow() {
-        if (!eventDateInput) return false;
-        const val = (eventDateInput.value || '').trim();
-        return Boolean((val && maxEventDateTime && val > maxEventDateTime) || eventDateInput.validity.rangeOverflow);
+        if (!eventDatePartInput) return false;
+        const dateVal = (eventDatePartInput.value || '').trim();
+        return Boolean((dateVal && maxEventDate && dateVal > maxEventDate) || eventDatePartInput.validity.rangeOverflow);
+    }
+
+    function isEventDateTimeOverflow() {
+        const dateVal = eventDatePartInput ? (eventDatePartInput.value || '').trim() : '';
+        const timeVal = eventTimePartInput ? (eventTimePartInput.value || '').trim() : '';
+        if (!dateVal || !timeVal || !maxEventDateTime) return false;
+        return (dateVal + 'T' + timeVal) > maxEventDateTime;
+    }
+
+    function setFieldError(inputEl, errorEl, msg, showPopup) {
+        if (!inputEl) return;
+        if (errorEl) {
+            errorEl.textContent = msg;
+        }
+        inputEl.classList.add('is-invalid');
+        inputEl.setCustomValidity(msg);
+        if (showPopup && typeof inputEl.reportValidity === 'function') {
+            inputEl.reportValidity();
+        }
+    }
+
+    function clearFieldError(inputEl) {
+        if (!inputEl) return;
+        inputEl.classList.remove('is-invalid');
+        inputEl.setCustomValidity('');
     }
 
     function validateEventDateRange(showPopup, requireNonEmpty) {
-        if (!eventDateInput) return true;
-        const val = (eventDateInput.value || '').trim();
-        if (isEventDateOverflow()) {
-            if (eventDateErrorEl) {
-                eventDateErrorEl.textContent = eventDateOverflowMsg;
+        syncHiddenEventDate();
+        let firstFailed = null;
+        const dateVal = eventDatePartInput ? (eventDatePartInput.value || '').trim() : '';
+        const timeVal = eventTimePartInput ? (eventTimePartInput.value || '').trim() : '';
+
+        if (eventDatePartInput) {
+            if (isEventDateOverflow()) {
+                setFieldError(eventDatePartInput, eventDatePartErrorEl, eventDateOverflowMsg, showPopup);
+                firstFailed = eventDatePartInput;
+            } else if (requireNonEmpty && !dateVal) {
+                setFieldError(eventDatePartInput, eventDatePartErrorEl, eventDateRequiredMsg, false);
+                firstFailed = eventDatePartInput;
+            } else {
+                clearFieldError(eventDatePartInput);
             }
-            eventDateInput.classList.add('is-invalid');
-            eventDateInput.setCustomValidity(eventDateOverflowMsg);
-            if (showPopup && typeof eventDateInput.reportValidity === 'function') {
-                eventDateInput.reportValidity();
-            }
-            return false;
         }
-        if (requireNonEmpty && !val) {
-            if (eventDateErrorEl) {
-                eventDateErrorEl.textContent = eventDateRequiredMsg;
+
+        if (eventTimePartInput) {
+            if (!isEventDateOverflow() && isEventDateTimeOverflow()) {
+                setFieldError(eventTimePartInput, eventTimePartErrorEl, eventDateTimeOverflowMsg, showPopup && !firstFailed);
+                if (!firstFailed) firstFailed = eventTimePartInput;
+            } else if (requireNonEmpty && !timeVal) {
+                setFieldError(eventTimePartInput, eventTimePartErrorEl, eventTimeRequiredMsg, false);
+                if (!firstFailed) firstFailed = eventTimePartInput;
+            } else {
+                clearFieldError(eventTimePartInput);
             }
-            eventDateInput.classList.add('is-invalid');
-            eventDateInput.setCustomValidity(eventDateRequiredMsg);
-            return false;
         }
-        eventDateInput.classList.remove('is-invalid');
-        eventDateInput.setCustomValidity('');
-        return true;
+
+        return firstFailed;
     }
 
-    if (eventDateInput) {
-        eventDateInput.addEventListener('invalid', function() {
+    if (eventDatePartInput) {
+        eventDatePartInput.addEventListener('invalid', function() {
             if (isEventDateOverflow()) {
-                if (eventDateErrorEl) {
-                    eventDateErrorEl.textContent = eventDateOverflowMsg;
-                }
-                this.classList.add('is-invalid');
-                this.setCustomValidity(eventDateOverflowMsg);
+                setFieldError(this, eventDatePartErrorEl, eventDateOverflowMsg, false);
             }
         });
-
-        eventDateInput.addEventListener('input', function() {
+        eventDatePartInput.addEventListener('input', function() {
             validateEventDateRange(false, false);
         });
+        eventDatePartInput.addEventListener('change', function() {
+            validateEventDateRange(true, false);
+        });
+    }
 
-        eventDateInput.addEventListener('change', function() {
+    if (eventTimePartInput) {
+        eventTimePartInput.addEventListener('input', function() {
+            validateEventDateRange(false, false);
+        });
+        eventTimePartInput.addEventListener('change', function() {
             validateEventDateRange(true, false);
         });
     }
@@ -3354,8 +3424,9 @@ out skel qt;`;
                 photoInput.classList.remove('is-invalid');
             }
 
-            if (!validateEventDateRange(false, true)) {
-                markInvalid(eventDateInput);
+            const firstInvalidDateEl = validateEventDateRange(false, true);
+            if (firstInvalidDateEl) {
+                markInvalid(firstInvalidDateEl);
             }
 
             if (cityInput && !(cityInput.value || '').trim()) {
