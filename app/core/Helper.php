@@ -1055,6 +1055,10 @@ class Helper
             return 'Неверный формат даты и времени';
         }
 
+        if ($timestamp < strtotime(date('Y-m-d H:i:00'))) {
+            return 'Нельзя указать прошедшую дату и время';
+        }
+
         if ($timestamp > self::getMaxPlanningTimestamp()) {
             $days = self::getMaxPlanningDays();
             $word = $days === 1 ? 'день' : ($days < 5 ? 'дня' : 'дней');

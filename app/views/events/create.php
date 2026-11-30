@@ -927,14 +927,15 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
                     <input type="date"
                         class="form-control"
                         id="event_date_part"
+                        min="<?= date('Y-m-d') ?>"
                         max="<?= date('Y-m-d', Helper::getMaxPlanningTimestamp()) ?>"
                         aria-describedby="event_date_hint event_date_part_error"
                         required>
                     <div id="event_date_part_error" class="invalid-feedback" role="alert">
-                        Нельзя указать дату позже <?= date('d.m.Y', Helper::getMaxPlanningTimestamp()) ?> — выберите дату в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня.
+                        Выберите дату от <?= date('d.m.Y') ?> до <?= date('d.m.Y', Helper::getMaxPlanningTimestamp()) ?> (в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня).
                     </div>
                     <small id="event_date_hint" class="form-text text-muted">
-                        Укажите дату в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня.
+                        Укажите дату от сегодня в пределах <?= Helper::getMaxPlanningDays() ?> дней.
                     </small>
                 </div>
 
@@ -3268,15 +3269,33 @@ out skel qt;`;
     const eventDatePartErrorEl = document.getElementById('event_date_part_error');
     const eventTimePartErrorEl = document.getElementById('event_time_part_error');
     const eventCreateForm = document.querySelector('.event-create-form');
+    const minEventDate = <?= json_encode(date('Y-m-d')) ?>;
+    const minEventDateDisplay = <?= json_encode(date('d.m.Y')) ?>;
+    const appTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
+    const serverRenderTimestampMs = <?= time() * 1000 ?>;
+    const clientRenderTimestampMs = Date.now();
     const maxEventDateTime = <?= json_encode(Helper::getMaxPlanningDateTimeLocal()) ?>;
     const maxEventDate = <?= json_encode(date('Y-m-d', Helper::getMaxPlanningTimestamp())) ?>;
     const maxEventDateDisplay = <?= json_encode(date('d.m.Y', Helper::getMaxPlanningTimestamp())) ?>;
     const maxEventDateTimeDisplay = <?= json_encode(date('d.m.Y H:i', Helper::getMaxPlanningTimestamp())) ?>;
     const maxEventPlanningDays = <?= (int) Helper::getMaxPlanningDays() ?>;
+    const eventDateUnderflowMsg = 'Нельзя указать прошедшую дату (раньше ' + minEventDateDisplay + ').';
+    const eventDateTimeUnderflowMsg = 'Нельзя указать прошедшее время для сегодняшней даты.';
     const eventDateOverflowMsg = 'Нельзя указать дату позже ' + maxEventDateDisplay + ' (не более ' + maxEventPlanningDays + ' дней от сегодня).';
     const eventDateTimeOverflowMsg = 'Нельзя указать дату и время позже ' + maxEventDateTimeDisplay + ' (не более ' + maxEventPlanningDays + ' дней от сегодня).';
     const eventDateRequiredMsg = 'Укажите дату проведения мероприятия.';
     const eventTimeRequiredMsg = 'Укажите время проведения мероприятия.';
+
+    function getCurrentAppDateTimeParts() {
+        const elapsedMs = Date.now() - clientRenderTimestampMs;
+        const appNow = new Date(serverRenderTimestampMs + elapsedMs + appTimezoneOffsetMinutes * 60000);
+        const pad = function(n) {
+            return String(n).padStart(2, '0');
+        };
+        const date = appNow.getUTCFullYear() + '-' + pad(appNow.getUTCMonth() + 1) + '-' + pad(appNow.getUTCDate());
+        const time = pad(appNow.getUTCHours()) + ':' + pad(appNow.getUTCMinutes());
+        return { date: date, time: time, dateTime: date + 'T' + time };
+    }
 
     function syncHiddenEventDate() {
         if (!eventDateInput) return '';
@@ -3286,10 +3305,24 @@ out skel qt;`;
         return eventDateInput.value;
     }
 
+    function isEventDateUnderflow() {
+        if (!eventDatePartInput) return false;
+        const dateVal = (eventDatePartInput.value || '').trim();
+        const effectiveMinDate = getCurrentAppDateTimeParts().date || minEventDate;
+        return Boolean((dateVal && effectiveMinDate && dateVal < effectiveMinDate) || eventDatePartInput.validity.rangeUnderflow);
+    }
+
     function isEventDateOverflow() {
         if (!eventDatePartInput) return false;
         const dateVal = (eventDatePartInput.value || '').trim();
         return Boolean((dateVal && maxEventDate && dateVal > maxEventDate) || eventDatePartInput.validity.rangeOverflow);
+    }
+
+    function isEventDateTimeUnderflow() {
+        const dateVal = eventDatePartInput ? (eventDatePartInput.value || '').trim() : '';
+        const timeVal = eventTimePartInput ? (eventTimePartInput.value || '').trim() : '';
+        if (!dateVal || !timeVal) return false;
+        return (dateVal + 'T' + timeVal) < getCurrentAppDateTimeParts().dateTime;
     }
 
     function isEventDateTimeOverflow() {
@@ -3324,7 +3357,10 @@ out skel qt;`;
         const timeVal = eventTimePartInput ? (eventTimePartInput.value || '').trim() : '';
 
         if (eventDatePartInput) {
-            if (isEventDateOverflow()) {
+            if (isEventDateUnderflow()) {
+                setFieldError(eventDatePartInput, eventDatePartErrorEl, eventDateUnderflowMsg, showPopup);
+                firstFailed = eventDatePartInput;
+            } else if (isEventDateOverflow()) {
                 setFieldError(eventDatePartInput, eventDatePartErrorEl, eventDateOverflowMsg, showPopup);
                 firstFailed = eventDatePartInput;
             } else if (requireNonEmpty && !dateVal) {
@@ -3336,7 +3372,10 @@ out skel qt;`;
         }
 
         if (eventTimePartInput) {
-            if (!isEventDateOverflow() && isEventDateTimeOverflow()) {
+            if (!isEventDateUnderflow() && !isEventDateOverflow() && isEventDateTimeUnderflow()) {
+                setFieldError(eventTimePartInput, eventTimePartErrorEl, eventDateTimeUnderflowMsg, showPopup && !firstFailed);
+                if (!firstFailed) firstFailed = eventTimePartInput;
+            } else if (!isEventDateUnderflow() && !isEventDateOverflow() && isEventDateTimeOverflow()) {
                 setFieldError(eventTimePartInput, eventTimePartErrorEl, eventDateTimeOverflowMsg, showPopup && !firstFailed);
                 if (!firstFailed) firstFailed = eventTimePartInput;
             } else if (requireNonEmpty && !timeVal) {
@@ -3352,7 +3391,9 @@ out skel qt;`;
 
     if (eventDatePartInput) {
         eventDatePartInput.addEventListener('invalid', function() {
-            if (isEventDateOverflow()) {
+            if (isEventDateUnderflow()) {
+                setFieldError(this, eventDatePartErrorEl, eventDateUnderflowMsg, false);
+            } else if (isEventDateOverflow()) {
                 setFieldError(this, eventDatePartErrorEl, eventDateOverflowMsg, false);
             }
         });
