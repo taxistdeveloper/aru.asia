@@ -1055,11 +1055,12 @@ ob_start();
                             <div class="col-md-6 mb-3" id="cityCountCol">
                                 <label for="city_count" class="form-label">Количество городов показа *</label>
                                 <select class="form-select" id="city_count" name="city_count">
-                                    <option value="1" <?= (isset($old['city_count']) && (string)$old['city_count'] === '1') ? 'selected' : '' ?>>1 город</option>
+                                    <option value="1" <?= (isset($old['city_count']) && (string)$old['city_count'] === '1' && (!isset($old['city']) || $old['city'] !== 'ВСЕ ГОРОДА')) ? 'selected' : '' ?>>1 город</option>
                                     <option value="2" <?= (isset($old['city_count']) && (string)$old['city_count'] === '2') ? 'selected' : '' ?>>2 города</option>
                                     <option value="3" <?= (isset($old['city_count']) && (string)$old['city_count'] === '3') ? 'selected' : '' ?>>3 города</option>
                                     <option value="4" <?= (isset($old['city_count']) && (string)$old['city_count'] === '4') ? 'selected' : '' ?>>4 города</option>
                                     <option value="5" <?= (isset($old['city_count']) && (string)$old['city_count'] === '5') ? 'selected' : '' ?>>5 городов</option>
+                                    <option value="all" <?= ((isset($old['city_count']) && (string)$old['city_count'] === 'all') || (isset($old['city']) && $old['city'] === 'ВСЕ ГОРОДА')) ? 'selected' : '' ?>>Все города</option>
                                 </select>
                                
                             </div>
@@ -2124,7 +2125,6 @@ ob_start();
 
         function buildCitySelect(name, selectedValue, index) {
             const cities = getCurrentCityList();
-            const allowAllOption = !cityCountSelect || cityCountSelect.value === '1';
             const select = document.createElement('select');
             select.className = 'form-select js-city-select' + (index > 0 ? ' mt-2' : '');
             select.name = name;
@@ -2138,8 +2138,10 @@ ob_start();
                 'Выберите ' + (index + 1) + '-й город...';
             select.appendChild(placeholder);
 
+            const seenCities = new Set();
             cities.forEach((city) => {
-                if (!allowAllOption && city === 'ВСЕ ГОРОДА') return;
+                if (seenCities.has(city)) return;
+                seenCities.add(city);
                 const option = document.createElement('option');
                 option.value = city;
                 option.textContent = city;
@@ -2151,32 +2153,32 @@ ob_start();
         }
 
         function isAllCitiesSelected() {
-            if (!cityCountSelect || cityCountSelect.value !== '1' || !citySelectorsContainer) return false;
-            const cityEl = citySelectorsContainer.querySelector('select.js-city-select[name="city"]');
-            return Boolean(cityEl && cityEl.value === 'ВСЕ ГОРОДА');
+            if (cityCountSelect && cityCountSelect.value === 'all') return true;
+            if (!citySelectorsContainer) return false;
+            const selects = Array.from(citySelectorsContainer.querySelectorAll('select.js-city-select'));
+            return selects.some((s) => s.value === 'ВСЕ ГОРОДА');
         }
 
         function syncCityHintVisibility() {
             const allSelected = isAllCitiesSelected();
-            const cityCountCol = document.getElementById('cityCountCol');
-            const tariffPeriodCol = document.getElementById('tariffPeriodCol');
             if (cityAllText) cityAllText.style.display = allSelected ? '' : 'none';
             if (cityHint) cityHint.style.display = allSelected ? 'none' : '';
-            if (cityFieldLabel && (!cityCountSelect || cityCountSelect.value === '1')) {
-                cityFieldLabel.textContent = allSelected ? 'Города' : 'Город *';
-            }
-            if (cityCountCol) {
-                cityCountCol.classList.toggle('d-none', allSelected);
-            }
-            if (tariffPeriodCol) {
-                tariffPeriodCol.classList.toggle('col-md-12', allSelected);
-                tariffPeriodCol.classList.toggle('col-md-6', !allSelected);
+            if (cityFieldLabel) {
+                if (allSelected) {
+                    cityFieldLabel.textContent = 'Города';
+                } else if (!cityCountSelect || cityCountSelect.value === '1') {
+                    cityFieldLabel.textContent = 'Город *';
+                }
             }
         }
 
         // Перерисовать список селектов городов в зависимости от city_count и country
         function renderCitySelectors() {
             if (!citySelectorsContainer || !cityCountSelect) return;
+
+            if (firstCityRender && oldCityValue === 'ВСЕ ГОРОДА') {
+                cityCountSelect.value = 'all';
+            }
 
             const cityCount = cityCountSelect.value;
 
@@ -2200,6 +2202,13 @@ ob_start();
 
             citySelectorsContainer.innerHTML = '';
 
+            if (cityCount === 'all') {
+                const select = buildCitySelect('city', 'ВСЕ ГОРОДА', 0);
+                citySelectorsContainer.appendChild(select);
+                syncCityHintVisibility();
+                return;
+            }
+
             if (cityHint) {
                 cityHint.style.display = '';
                 if (cityCount === '1') {
@@ -2210,7 +2219,7 @@ ob_start();
             }
 
             if (cityCount === '1') {
-                const select = buildCitySelect('city', previousValues[0] || '', 0);
+                const select = buildCitySelect('city', nonAllPrevious[0] || '', 0);
                 citySelectorsContainer.appendChild(select);
                 syncCityHintVisibility();
                 return;
@@ -2389,12 +2398,33 @@ ob_start();
             updateTariffSummary();
         }
 
-        // Если в селекте города выбрано "ВСЕ ГОРОДА", пересчитываем тариф по цене 5 городов
+        // Если в селекте города выбрано "ВСЕ ГОРОДА", переключаем режим на "Все города" и пересчитываем тариф
         if (citySelectorsContainer) {
             citySelectorsContainer.addEventListener('change', function(e) {
                 const target = e.target;
                 if (!target || !target.classList || !target.classList.contains('js-city-select')) return;
-                syncCityHintVisibility();
+
+                if (target.value === 'ВСЕ ГОРОДА') {
+                    if (cityCountSelect && cityCountSelect.value !== 'all') {
+                        cityCountSelect.value = 'all';
+                        renderCitySelectors();
+                    } else {
+                        syncCityHintVisibility();
+                    }
+                } else if (cityCountSelect && cityCountSelect.value === 'all') {
+                    cityCountSelect.value = '1';
+                    if (target.value) {
+                        lastNonAllCityValues = [target.value];
+                    }
+                    syncCityHintVisibility();
+                    if (cityHint) {
+                        cityHint.style.display = '';
+                        cityHint.textContent = 'Реклама будет показываться только пользователям из выбранного города';
+                    }
+                } else {
+                    syncCityHintVisibility();
+                }
+
                 updateTariffSummary();
             });
         }
@@ -2495,9 +2525,10 @@ ob_start();
     window.aruPaymentAmount = function () {
         const tariffs = <?= json_encode(PartnerReferral::tariffs()) ?>;
         const cityEl = document.querySelector('#citySelectorsContainer select[name="city"]');
-        const cc = (cityEl && cityEl.value === 'ВСЕ ГОРОДА')
+        const rawCc = (document.getElementById('city_count') || {}).value || '1';
+        const cc = (rawCc === 'all' || (cityEl && cityEl.value === 'ВСЕ ГОРОДА'))
             ? 'all'
-            : ((document.getElementById('city_count') || {}).value || '1');
+            : rawCc;
         const period = (document.getElementById('tariff_period') || {}).value || '1';
         return (tariffs[cc] && tariffs[cc][period]) ? tariffs[cc][period] : tariffs['1']['1'];
     };
