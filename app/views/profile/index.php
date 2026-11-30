@@ -298,9 +298,11 @@ ob_start();
         color: #fff;
     }
 
-    .progress-section .progress-bar.bg-profile-primary {
+    .progress-section .progress-bar.bg-profile-primary,
+    .progress-section .progress-bar.bg-profile-primary.progress-bar-animated {
         position: relative;
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        animation: none;
         color: #fff;
     }
 
