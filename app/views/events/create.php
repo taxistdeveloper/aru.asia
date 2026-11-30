@@ -3467,7 +3467,7 @@ out skel qt;`;
 $paymentFormSelector = '.event-create-form';
 $paymentTitle = 'Размещение мероприятия';
 $paymentAmountKzt = $eventPublishPrice;
-$paymentRefundText = 'После оплаты и выхода мероприятия средства не возвращаются.';
+$paymentRefundText = 'После подтверждения выхода рекламы и запуска трансляции возврат денежных средств не осуществляется, за исключением случаев, предусмотренных законодательством.';
 include __DIR__ . '/../partials/payment_consent_modal.php';
 ?>
 

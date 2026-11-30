@@ -94,33 +94,33 @@ class DailyVisit
             return $map[$uri];
         }
 
-        if ($uri === 'dates' || str_starts_with($uri, 'dates/')) {
+        if ($uri === 'dates' || strpos($uri, 'dates/') === 0) {
             return 'dates';
         }
 
-        if ($uri === 'events' || str_starts_with($uri, 'events/')) {
+        if ($uri === 'events' || strpos($uri, 'events/') === 0) {
             return 'events';
         }
 
-        if (str_starts_with($uri, 'profile')) {
+        if (strpos($uri, 'profile') === 0) {
             return 'profile';
         }
 
-        if (str_starts_with($uri, 'messages')) {
+        if (strpos($uri, 'messages') === 0) {
             return 'messages';
         }
 
-        if (str_starts_with($uri, 'ads')) {
+        if (strpos($uri, 'ads') === 0) {
             return 'ads';
         }
 
-        if (str_starts_with($uri, 'auth/login')) {
+        if (strpos($uri, 'auth/login') === 0) {
             return 'auth_login';
         }
 
         // Страницу регистрации не считаем как «зарегистрировались» —
         // в статистике берём реальные новые аккаунты из users.
-        if (str_starts_with($uri, 'auth/register')) {
+        if (strpos($uri, 'auth/register') === 0) {
             return null;
         }
 
@@ -149,7 +149,7 @@ class DailyVisit
         }
 
         $secPurpose = strtolower($_SERVER['HTTP_SEC_PURPOSE'] ?? $_SERVER['HTTP_PURPOSE'] ?? '');
-        if ($secPurpose !== '' && str_contains($secPurpose, 'prefetch')) {
+        if ($secPurpose !== '' && strpos($secPurpose, 'prefetch') !== false) {
             return false;
         }
 

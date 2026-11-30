@@ -338,53 +338,53 @@ ob_start();
                                 $icon = '💘'; // по умолчанию — романтическое
 
                                 // Соцсети / контент
-                                if (str_contains($nameLower, 'youtube') || str_contains($nameLower, 'ютуб')) {
+                                if (strpos($nameLower, 'youtube') !== false || strpos($nameLower, 'ютуб') !== false) {
                                     $icon = '📺';
-                                } elseif (str_contains($nameLower, 'tiktok') || str_contains($nameLower, 'тикток')) {
+                                } elseif (strpos($nameLower, 'tiktok') !== false || strpos($nameLower, 'тикток') !== false) {
                                     $icon = '🎵';
-                                } elseif (str_contains($nameLower, 'insta') || str_contains($nameLower, 'инста') || str_contains($nameLower, 'instagram')) {
+                                } elseif (strpos($nameLower, 'insta') !== false || strpos($nameLower, 'инста') !== false || strpos($nameLower, 'instagram') !== false) {
                                     $icon = '📸';
 
                                     // Развлечения / медиа
-                                } elseif (str_contains($nameLower, 'кино') || str_contains($nameLower, 'фильм') || str_contains($nameLower, 'cinema')) {
+                                } elseif (strpos($nameLower, 'кино') !== false || strpos($nameLower, 'фильм') !== false || strpos($nameLower, 'cinema') !== false) {
                                     $icon = '🎬';
-                                } elseif (str_contains($nameLower, 'игр') || str_contains($nameLower, 'game') || str_contains($nameLower, 'кибер') || str_contains($nameLower, 'playstation') || str_contains($nameLower, 'ps5') || str_contains($nameLower, 'xbox')) {
+                                } elseif (strpos($nameLower, 'игр') !== false || strpos($nameLower, 'game') !== false || strpos($nameLower, 'кибер') !== false || strpos($nameLower, 'playstation') !== false || strpos($nameLower, 'ps5') !== false || strpos($nameLower, 'xbox') !== false) {
                                     $icon = '🎮';
-                                } elseif (str_contains($nameLower, 'настолк') || str_contains($nameLower, 'board')) {
+                                } elseif (strpos($nameLower, 'настолк') !== false || strpos($nameLower, 'board') !== false) {
                                     $icon = '🎲';
-                                } elseif (str_contains($nameLower, 'караоке') || str_contains($nameLower, 'karaoke') || str_contains($nameLower, 'музык') || str_contains($nameLower, 'концерт')) {
+                                } elseif (strpos($nameLower, 'караоке') !== false || strpos($nameLower, 'karaoke') !== false || strpos($nameLower, 'музык') !== false || strpos($nameLower, 'концерт') !== false) {
                                     $icon = '🎤';
-                                } elseif (str_contains($nameLower, 'вечерин') || str_contains($nameLower, 'тусов')) {
+                                } elseif (strpos($nameLower, 'вечерин') !== false || strpos($nameLower, 'тусов') !== false) {
                                     $icon = '🎉';
 
                                     // Еда / напитки
-                                } elseif (str_contains($nameLower, 'кафе') || str_contains($nameLower, 'кофе')) {
+                                } elseif (strpos($nameLower, 'кафе') !== false || strpos($nameLower, 'кофе') !== false) {
                                     $icon = '☕';
-                                } elseif (str_contains($nameLower, 'ресторан') || str_contains($nameLower, 'ужин') || str_contains($nameLower, 'dinner')) {
+                                } elseif (strpos($nameLower, 'ресторан') !== false || strpos($nameLower, 'ужин') !== false || strpos($nameLower, 'dinner') !== false) {
                                     $icon = '🍽️';
-                                } elseif (str_contains($nameLower, 'бар') || str_contains($nameLower, 'кальян') || str_contains($nameLower, 'cocktail') || str_contains($nameLower, 'паб')) {
+                                } elseif (strpos($nameLower, 'бар') !== false || strpos($nameLower, 'кальян') !== false || strpos($nameLower, 'cocktail') !== false || strpos($nameLower, 'паб') !== false) {
                                     $icon = '🍹';
 
                                     // Активный отдых / спорт
-                                } elseif (str_contains($nameLower, 'спорт') || str_contains($nameLower, 'футбол') || str_contains($nameLower, 'баскет') || str_contains($nameLower, 'тренаж') || str_contains($nameLower, 'фитнес')) {
+                                } elseif (strpos($nameLower, 'спорт') !== false || strpos($nameLower, 'футбол') !== false || strpos($nameLower, 'баскет') !== false || strpos($nameLower, 'тренаж') !== false || strpos($nameLower, 'фитнес') !== false) {
                                     $icon = '🏃‍♂️';
-                                } elseif (str_contains($nameLower, 'боулинг')) {
+                                } elseif (strpos($nameLower, 'боулинг') !== false) {
                                     $icon = '🎳';
 
                                     // Прогулки / природа / путешествия
-                                } elseif (str_contains($nameLower, 'парк') || str_contains($nameLower, 'прогулк') || str_contains($nameLower, 'природ') || str_contains($nameLower, 'пикник')) {
+                                } elseif (strpos($nameLower, 'парк') !== false || strpos($nameLower, 'прогулк') !== false || strpos($nameLower, 'природ') !== false || strpos($nameLower, 'пикник') !== false) {
                                     $icon = '🌳';
-                                } elseif (str_contains($nameLower, 'путешеств') || str_contains($nameLower, 'поездк') || str_contains($nameLower, 'trip') || str_contains($nameLower, 'travel')) {
+                                } elseif (strpos($nameLower, 'путешеств') !== false || strpos($nameLower, 'поездк') !== false || strpos($nameLower, 'trip') !== false || strpos($nameLower, 'travel') !== false) {
                                     $icon = '✈️';
 
                                     // Темы про отношения / знакомства
-                                } elseif (str_contains($nameLower, 'серьёз') || str_contains($nameLower, 'серьез') || str_contains($nameLower, 'отношен')) {
+                                } elseif (strpos($nameLower, 'серьёз') !== false || strpos($nameLower, 'серьез') !== false || strpos($nameLower, 'отношен') !== false) {
                                     $icon = '❤️';
-                                } elseif (str_contains($nameLower, 'друз')) {
+                                } elseif (strpos($nameLower, 'друз') !== false) {
                                     $icon = '🤝';
-                                } elseif (str_contains($nameLower, 'флирт') || str_contains($nameLower, 'общение')) {
+                                } elseif (strpos($nameLower, 'флирт') !== false || strpos($nameLower, 'общение') !== false) {
                                     $icon = '😉';
-                                } elseif (str_contains($nameLower, 'приключ') || str_contains($nameLower, 'экстрим') || str_contains($nameLower, 'спонтан')) {
+                                } elseif (strpos($nameLower, 'приключ') !== false || strpos($nameLower, 'экстрим') !== false || strpos($nameLower, 'спонтан') !== false) {
                                     $icon = '⚡';
                                 }
                                 ?>
