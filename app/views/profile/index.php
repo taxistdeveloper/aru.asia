@@ -292,6 +292,40 @@ ob_start();
         color: #fff;
         text-decoration: none;
     }
+
+    .progress-section .badge.bg-profile-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+    }
+
+    .progress-section .progress-bar.bg-profile-primary {
+        position: relative;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+    }
+
+    .progress-section .progress-bar.bg-profile-primary.progress-bar-striped::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background-image: linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.15) 25%,
+            transparent 25%,
+            transparent 50%,
+            rgba(255, 255, 255, 0.15) 50%,
+            rgba(255, 255, 255, 0.15) 75%,
+            transparent 75%,
+            transparent
+        );
+        background-size: 1rem 1rem;
+        pointer-events: none;
+    }
+
+    .progress-section .progress-bar.bg-profile-primary.progress-bar-animated::before {
+        animation: 1s linear infinite progress-bar-stripes;
+    }
 </style>
 
 <div class="mobile-page-container mt-3 mt-md-4">
@@ -718,7 +752,7 @@ ob_start();
     if (!empty($user['about'])) $completion += 10; // О себе - 10%
 
     // Определяем цвет ползунка в зависимости от заполняемости
-    $progressColor = 'bg-success';
+    $progressColor = 'bg-profile-primary';
     if ($completion < 50) {
         $progressColor = 'bg-danger';
     } elseif ($completion < 80) {
@@ -739,7 +773,7 @@ ob_start();
                     aria-valuenow="<?= $completion ?>"
                     aria-valuemin="0"
                     aria-valuemax="100">
-                    <?= $completion ?>%
+                    <span class="position-relative" style="z-index: 1;"><?= $completion ?>%</span>
                 </div>
             </div>
             <?php if ($completion < 100): ?>
