@@ -1108,8 +1108,15 @@ ob_start();
                                 id="start_date"
                                 name="start_date"
                                 min="<?= date('Y-m-d') ?>"
+                                aria-describedby="start_date_hint start_date_error"
                                 value="<?= isset($old['start_date']) ? Helper::escape($old['start_date']) : '' ?>"
                                 required>
+                            <div id="start_date_error" class="invalid-feedback" role="alert">
+                                Нельзя указать прошедшую дату (раньше <?= date('d.m.Y') ?>).
+                            </div>
+                            <small id="start_date_hint" class="form-text text-muted">
+                                Укажите дату начала не ранее <?= date('d.m.Y') ?>.
+                            </small>
                         </div>
 
                         <div class="col-md-6 mb-3">
@@ -2080,6 +2087,53 @@ ob_start();
             return d;
         }
 
+        const startDateErrorEl = document.getElementById('start_date_error');
+        const adAppTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
+        const adServerRenderTimestampMs = <?= time() * 1000 ?>;
+        const adClientRenderTimestampMs = Date.now();
+        const adFallbackMinDate = <?= json_encode(date('Y-m-d')) ?>;
+
+        function getCurrentAppIsoDate() {
+            const elapsedMs = Date.now() - adClientRenderTimestampMs;
+            const appNow = new Date(adServerRenderTimestampMs + elapsedMs + adAppTimezoneOffsetMinutes * 60000);
+            return appNow.getUTCFullYear() + '-' + pad2(appNow.getUTCMonth() + 1) + '-' + pad2(appNow.getUTCDate());
+        }
+
+        function formatAdIsoDateDisplay(isoDate) {
+            const parts = (isoDate || '').split('-');
+            return parts.length === 3 ? (parts[2] + '.' + parts[1] + '.' + parts[0]) : isoDate;
+        }
+
+        function isStartDateUnderflow() {
+            if (!startDateInput) return false;
+            const currentMinDate = getCurrentAppIsoDate() || adFallbackMinDate;
+            startDateInput.min = currentMinDate;
+            const startVal = (startDateInput.value || '').trim();
+            return Boolean((startVal && currentMinDate && startVal < currentMinDate) || startDateInput.validity.rangeUnderflow);
+        }
+
+        function validateAdStartDate(showPopup) {
+            if (!startDateInput) return true;
+            const currentMinDate = getCurrentAppIsoDate() || adFallbackMinDate;
+            startDateInput.min = currentMinDate;
+            const startVal = (startDateInput.value || '').trim();
+            if ((startVal && startVal < currentMinDate) || startDateInput.validity.rangeUnderflow) {
+                const msg = 'Нельзя указать прошедшую дату (раньше ' + formatAdIsoDateDisplay(currentMinDate) + ').';
+                if (startDateErrorEl) {
+                    startDateErrorEl.textContent = msg;
+                }
+                startDateInput.setCustomValidity(msg);
+                startDateInput.classList.add('is-invalid');
+                if (showPopup && typeof startDateInput.reportValidity === 'function') {
+                    startDateInput.reportValidity();
+                }
+                return false;
+            }
+            startDateInput.setCustomValidity('');
+            startDateInput.classList.remove('is-invalid');
+            return true;
+        }
+
         // end_date считается как: (start_date + период) - 1 день (включительно по времени показа)
         function computeEndDate() {
             if (!startDateInput || !endDateInput || !tariffPeriodSelect) return;
@@ -2093,6 +2147,14 @@ ob_start();
                 endDateInput.value = '';
                 if (endDateHint) {
                     endDateHint.textContent = 'Сначала выберите дату начала показа — дата окончания рассчитается автоматически (' + periodLabel + ').';
+                }
+                return;
+            }
+
+            if (isStartDateUnderflow()) {
+                endDateInput.value = '';
+                if (endDateHint) {
+                    endDateHint.textContent = 'Выберите дату начала показа не ранее сегодняшнего дня.';
                 }
                 return;
             }
@@ -2430,50 +2492,22 @@ ob_start();
             });
         }
 
-        const adAppTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
-        const adServerRenderTimestampMs = <?= time() * 1000 ?>;
-        const adClientRenderTimestampMs = Date.now();
-        const startDateUnderflowMsg = 'Нельзя указать прошедшую дату начала показа.';
-
-        function getCurrentAppIsoDate() {
-            const elapsedMs = Date.now() - adClientRenderTimestampMs;
-            const appNow = new Date(adServerRenderTimestampMs + elapsedMs + adAppTimezoneOffsetMinutes * 60000);
-            return appNow.getUTCFullYear() + '-' + pad2(appNow.getUTCMonth() + 1) + '-' + pad2(appNow.getUTCDate());
-        }
-
-        function validateAdStartDate() {
-            if (!startDateInput) return true;
-            const currentMinDate = getCurrentAppIsoDate();
-            startDateInput.min = currentMinDate;
-            const startVal = (startDateInput.value || '').trim();
-            if (startDateInput.validity.rangeUnderflow || (startVal && startVal < currentMinDate)) {
-                startDateInput.setCustomValidity(startDateUnderflowMsg);
-                startDateInput.classList.add('is-invalid');
-                return false;
-            }
-            startDateInput.setCustomValidity('');
-            startDateInput.classList.remove('is-invalid');
-            return true;
-        }
-
         if (startDateInput) {
             startDateInput.addEventListener('invalid', function() {
-                if (this.validity.rangeUnderflow) {
-                    this.setCustomValidity(startDateUnderflowMsg);
-                    this.classList.add('is-invalid');
-                }
+                validateAdStartDate(false);
             });
             startDateInput.addEventListener('change', function() {
-                validateAdStartDate();
+                validateAdStartDate(true);
                 computeEndDate();
             });
             startDateInput.addEventListener('input', function() {
-                validateAdStartDate();
+                validateAdStartDate(false);
                 computeEndDate();
             });
         }
 
         // Один раз посчитаем сразу при открытии страницы
+        validateAdStartDate(false);
         computeEndDate();
 
         if (priceCards.length && tariffPeriodSelect) {
@@ -2519,10 +2553,10 @@ ob_start();
         const form = document.querySelector('.ad-create-form');
         if (form) {
             form.addEventListener('submit', function(e) {
-                if (!validateAdStartDate()) {
+                if (!validateAdStartDate(true)) {
                     e.preventDefault();
                     if (startDateInput) {
-                        startDateInput.reportValidity();
+                        startDateInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         startDateInput.focus();
                     }
                     return false;
