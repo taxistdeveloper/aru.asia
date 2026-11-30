@@ -9,7 +9,9 @@
 ob_start();
 ?>
 
-<div class="mobile-page-container">
+<div class="mobile-page-container ny-winter-page">
+    <!-- Новогодний падающий снег -->
+    <canvas id="ny-snow-canvas" class="ny-snow-canvas" aria-hidden="true"></canvas>
 
     <!-- Кнопка "Добавить на экран Домой" (только для телефонов) -->
     <div class="mobile-only pwa-fab">
@@ -872,43 +874,164 @@ ob_start();
             }
         }
 
-        .new-year-banner::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
-            animation: rotate 20s linear infinite;
+        /* ============================================
+           НОВОГОДНЕЕ НАСТРОЕНИЕ (Зимняя тема, без текста)
+           ============================================ */
+        .ny-winter-page {
+            position: relative;
+            padding-top: 28px;
+            background:
+                radial-gradient(circle at 12% 8%, rgba(165, 180, 252, 0.18) 0%, transparent 42%),
+                radial-gradient(circle at 88% 14%, rgba(251, 191, 36, 0.1) 0%, transparent 36%),
+                linear-gradient(180deg, #f3f6ff 0%, #f8f9fc 45%, #f5f3ff 100%);
         }
 
-        @keyframes rotate {
-            from {
-                transform: rotate(0deg);
-            }
-
-            to {
-                transform: rotate(360deg);
-            }
+        .ny-snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1100;
         }
 
-        .new-year-banner::after {
-            content: '';
+        /* Гирлянда с огоньками вдоль верхнего края */
+        .ny-garland {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            bottom: 0;
-            background:
-                linear-gradient(90deg, transparent 0%, rgba(99, 102, 241, 0.05) 50%, transparent 100%),
-                repeating-linear-gradient(0deg,
-                    transparent,
-                    transparent 2px,
-                    rgba(99, 102, 241, 0.03) 2px,
-                    rgba(99, 102, 241, 0.03) 4px);
+            height: 24px;
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 0 8px;
             pointer-events: none;
-            opacity: 0.5;
+            z-index: 3;
+        }
+
+        .ny-garland::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 999px;
+        }
+
+        .ny-bulb {
+            position: relative;
+            top: 5px;
+            width: 9px;
+            height: 12px;
+            border-radius: 50% 50% 55% 55%;
+            animation: nyBulbTwinkle 2.2s ease-in-out infinite;
+        }
+
+        .ny-bulb::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 3px;
+            border-radius: 2px 2px 0 0;
+            background: #64748b;
+        }
+
+        .ny-bulb--gold {
+            background: #fde047;
+            box-shadow: 0 0 10px 2px rgba(253, 224, 71, 0.75);
+            animation-delay: 0s;
+        }
+
+        .ny-bulb--ruby {
+            background: #fb7185;
+            box-shadow: 0 0 10px 2px rgba(251, 113, 133, 0.75);
+            animation-delay: 0.45s;
+        }
+
+        .ny-bulb--ice {
+            background: #38bdf8;
+            box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.75);
+            animation-delay: 0.9s;
+        }
+
+        .ny-bulb--mint {
+            background: #34d399;
+            box-shadow: 0 0 10px 2px rgba(52, 211, 153, 0.75);
+            animation-delay: 1.35s;
+        }
+
+        @keyframes nyBulbTwinkle {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.45;
+                transform: scale(0.88);
+            }
+        }
+
+        /* Зимний декор карточек и баннеров */
+        .ny-card-flake {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border: 1px solid rgba(191, 219, 254, 0.9);
+            box-shadow: 0 2px 8px rgba(30, 41, 59, 0.14);
+            color: #4f46e5;
+            font-size: 12px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.9;
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+
+        .user-card:hover .ny-card-flake {
+            transform: rotate(35deg) scale(1.08);
+            opacity: 1;
+        }
+
+        .ny-winter-page .ad-carousel {
+            border-color: rgba(165, 180, 252, 0.35);
+            box-shadow:
+                0 12px 32px -10px rgba(79, 70, 229, 0.18),
+                0 0 0 1px rgba(255, 255, 255, 0.7),
+                0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .ny-winter-page .user-card {
+            box-shadow:
+                0 4px 14px rgba(79, 70, 229, 0.08),
+                0 1px 4px rgba(0, 0, 0, 0.04),
+                0 0 0 1px rgba(199, 210, 254, 0.35);
+        }
+
+        .ny-winter-page .user-card--online {
+            box-shadow:
+                0 4px 16px rgba(34, 197, 94, 0.28),
+                0 0 0 3px rgba(34, 197, 94, 0.18);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ny-bulb {
+                animation: none !important;
+            }
         }
 
         /* Общие стили карточек - одинаковые для всех устройств */
@@ -1479,6 +1602,15 @@ ob_start();
                 padding: 60px 40px;
             }
 
+            .mobile-page-container.ny-winter-page {
+                background:
+                    radial-gradient(circle at 12% 8%, rgba(165, 180, 252, 0.22) 0%, transparent 40%),
+                    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.12) 0%, transparent 35%),
+                    linear-gradient(180deg, #f1f5ff 0%, #f8f9fc 50%, #f5f3ff 100%);
+                border-radius: 28px;
+                padding-top: 52px;
+            }
+
             /* Рекламный слайдер для ПК */
             .ad-carousel-container {
                 margin-bottom: 30px;
@@ -1513,34 +1645,6 @@ ob_start();
 
             .ad-banner-footer {
                 padding: 14px 18px;
-            }
-
-            .new-year-banner h3 {
-                font-size: 44px !important;
-                font-weight: 800 !important;
-                margin-bottom: 20px !important;
-                text-shadow:
-                    0 0 20px rgba(99, 102, 241, 0.5),
-                    0 2px 10px rgba(0, 0, 0, 0.5) !important;
-                letter-spacing: 1px;
-                position: relative;
-                z-index: 2;
-                color: #ffffff !important;
-                background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-            }
-
-            .new-year-banner p {
-                font-size: 20px !important;
-                opacity: 0.9 !important;
-                font-weight: 400;
-                position: relative;
-                z-index: 2;
-                text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-                color: #cbd5e1 !important;
-                line-height: 1.6;
             }
 
             /* Сетка карточек для ПК - одинаковые размеры */
@@ -1885,6 +1989,22 @@ ob_start();
         }
     </style>
 
+    <!-- Новогодняя гирлянда (без текста) -->
+    <div class="ny-garland" aria-hidden="true">
+        <span class="ny-bulb ny-bulb--gold"></span>
+        <span class="ny-bulb ny-bulb--ruby"></span>
+        <span class="ny-bulb ny-bulb--ice"></span>
+        <span class="ny-bulb ny-bulb--mint"></span>
+        <span class="ny-bulb ny-bulb--gold"></span>
+        <span class="ny-bulb ny-bulb--ruby"></span>
+        <span class="ny-bulb ny-bulb--ice"></span>
+        <span class="ny-bulb ny-bulb--mint"></span>
+        <span class="ny-bulb ny-bulb--gold"></span>
+        <span class="ny-bulb ny-bulb--ruby"></span>
+        <span class="ny-bulb ny-bulb--ice"></span>
+        <span class="ny-bulb ny-bulb--mint"></span>
+    </div>
+
     <!-- Рекламный слайдер -->
     <?php if (!empty($ads) && is_array($ads) && count($ads) > 0): ?>
         <?php
@@ -2037,6 +2157,7 @@ ob_start();
                 <a href="<?= BASE_URL ?>profile/view?id=<?= $user['id'] ?>" class="user-card-link">
                     <div class="<?= $userCardClasses ?>">
                         <div class="user-card-media">
+                            <span class="ny-card-flake" aria-hidden="true">❄</span>
                             <?php if ($hasMainPhoto): ?>
                                 <img src="<?= BASE_URL . UPLOAD_DIR . 'photos/' . rawurlencode($user['main_photo']) ?>"
                                     alt="<?= !empty($user['full_name']) ? Helper::escape($user['full_name']) : 'Фото пользователя' ?>"
@@ -2340,6 +2461,107 @@ ob_start();
                     }
                 });
             }
+        }
+
+        // Новогодний падающий снег (без текста)
+        const snowCanvas = document.getElementById('ny-snow-canvas');
+        if (snowCanvas && snowCanvas.getContext) {
+            const ctx = snowCanvas.getContext('2d');
+            const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let lastTs = 0;
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+            let flakes = [];
+
+            function resizeCanvas() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                snowCanvas.width = Math.floor(width * dpr);
+                snowCanvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function createFlake(randomY) {
+                const radius = 1.4 + Math.random() * 3.1;
+                return {
+                    x: Math.random() * width,
+                    y: randomY ? Math.random() * height : -12,
+                    r: radius,
+                    vy: 22 + radius * 11 + Math.random() * 14,
+                    vx: (Math.random() - 0.5) * 14,
+                    swayAmp: 0.35 + Math.random() * 0.85,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    alpha: 0.35 + Math.random() * 0.55,
+                    crystal: radius > 3.5
+                };
+            }
+
+            function initFlakes() {
+                const targetCount = width < 768 ? 36 : 62;
+                flakes = [];
+                for (let i = 0; i < targetCount; i++) {
+                    flakes.push(createFlake(true));
+                }
+            }
+
+            function renderFrame(ts) {
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min((ts - lastTs) / 1000, 0.05);
+                lastTs = ts;
+
+                ctx.clearRect(0, 0, width, height);
+
+                for (let i = 0; i < flakes.length; i++) {
+                    const f = flakes[i];
+                    f.swayPhase += dt * 1.4;
+                    f.x += (f.vx + Math.sin(f.swayPhase) * f.swayAmp * 16) * dt;
+                    f.y += f.vy * dt;
+
+                    if (f.y > height + 12) {
+                        flakes[i] = createFlake(false);
+                        continue;
+                    }
+                    if (f.x < -12) f.x = width + 12;
+                    if (f.x > width + 12) f.x = -12;
+
+                    ctx.save();
+                    ctx.globalAlpha = f.alpha;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.shadowColor = 'rgba(186, 230, 253, 0.9)';
+                    ctx.shadowBlur = f.r * 2.2;
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (f.crystal) {
+                        ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+                        ctx.lineWidth = 0.8;
+                        const arm = f.r * 1.45;
+                        ctx.beginPath();
+                        ctx.moveTo(f.x - arm, f.y);
+                        ctx.lineTo(f.x + arm, f.y);
+                        ctx.moveTo(f.x, f.y - arm);
+                        ctx.lineTo(f.x, f.y + arm);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                requestAnimationFrame(renderFrame);
+            }
+
+            resizeCanvas();
+            initFlakes();
+            if (!prefersReducedMotion) {
+                requestAnimationFrame(renderFrame);
+            }
+
+            window.addEventListener('resize', function() {
+                resizeCanvas();
+                initFlakes();
+            });
         }
     });
 </script>
