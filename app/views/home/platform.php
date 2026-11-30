@@ -13,8 +13,47 @@ ob_start();
     <!-- Новогодний падающий снег -->
     <canvas id="ny-snow-canvas" class="ny-snow-canvas" aria-hidden="true"></canvas>
 
+    <!-- Пролетающий Дед Мороз на санях с оленем (без текста) -->
+    <div class="ny-santa-flight" id="ny-santa-flight" aria-hidden="true">
+        <svg viewBox="0 0 220 78" xmlns="http://www.w3.org/2000/svg">
+            <!-- Звёздный след -->
+            <circle cx="10" cy="48" r="2.2" fill="#fde047" opacity="0.7" />
+            <circle cx="22" cy="43" r="1.6" fill="#fef08a" opacity="0.85" />
+            <circle cx="33" cy="52" r="2.4" fill="#38bdf8" opacity="0.7" />
+            <!-- Мешок с подарками -->
+            <ellipse cx="52" cy="36" rx="14" ry="13" fill="#991b1b" />
+            <rect x="44" y="25" width="7" height="7" rx="1.5" fill="#fde047" transform="rotate(-12 44 25)" />
+            <rect x="53" y="22" width="7" height="7" rx="1.5" fill="#38bdf8" transform="rotate(10 53 22)" />
+            <!-- Дед Мороз в санях -->
+            <path d="M62 28 C62 18 76 18 78 28 L80 44 L60 44 Z" fill="#dc2626" />
+            <circle cx="70" cy="18" r="7" fill="#fed7aa" />
+            <path d="M63 20 Q70 31 77 20 Q74 26 70 27 Q66 26 63 20 Z" fill="#ffffff" />
+            <path d="M62 15 Q70 3 79 14 L77 16 L63 16 Z" fill="#dc2626" />
+            <rect x="62" y="14" width="17" height="3.5" rx="1.7" fill="#ffffff" />
+            <circle cx="79" cy="10" r="2.6" fill="#ffffff" />
+            <!-- Сани -->
+            <path d="M36 42 L88 42 Q94 42 92 52 L42 52 Q36 52 36 42 Z" fill="#b91c1c" stroke="#fbbf24" stroke-width="2" />
+            <path d="M30 58 Q64 62 100 54 Q106 52 108 46" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+            <line x1="48" y1="52" x2="48" y2="58" stroke="#fde047" stroke-width="2" />
+            <line x1="80" y1="52" x2="80" y2="57" stroke="#fde047" stroke-width="2" />
+            <!-- Упряжь -->
+            <path d="M92 44 Q122 46 150 38" fill="none" stroke="#fde047" stroke-width="1.6" stroke-dasharray="3 2" />
+            <!-- Олень -->
+            <ellipse cx="164" cy="40" rx="15" ry="9" fill="#92400e" />
+            <path d="M174 35 L182 22 L192 24 L184 36 Z" fill="#92400e" />
+            <circle cx="190" cy="24" r="6" fill="#b45309" />
+            <!-- Нос Рудольфа -->
+            <circle class="ny-rudolph-nose" cx="196" cy="25" r="2.8" fill="#ef4444" />
+            <!-- Рога -->
+            <path d="M186 19 L182 8 M184 13 L179 11 M189 18 L192 7 M190 12 L195 10" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" />
+            <!-- Ноги оленя в прыжке -->
+            <path d="M154 46 L142 57 M159 47 L153 60 M172 46 L186 54 M176 44 L194 48" stroke="#78350f" stroke-width="3" stroke-linecap="round" />
+        </svg>
+    </div>
+
     <!-- Кнопка "Добавить на экран Домой" (только для телефонов) -->
     <div class="mobile-only pwa-fab">
+        <span class="ny-fab-hat" aria-hidden="true"></span>
         <button type="button"
             class="pwa-install-trigger pwa-fab-btn"
             id="pwa-install-trigger-platform"
@@ -879,11 +918,12 @@ ob_start();
            ============================================ */
         .ny-winter-page {
             position: relative;
-            padding-top: 28px;
+            padding-top: 46px;
             background:
-                radial-gradient(circle at 12% 8%, rgba(165, 180, 252, 0.18) 0%, transparent 42%),
-                radial-gradient(circle at 88% 14%, rgba(251, 191, 36, 0.1) 0%, transparent 36%),
-                linear-gradient(180deg, #f3f6ff 0%, #f8f9fc 45%, #f5f3ff 100%);
+                radial-gradient(circle at 12% 6%, rgba(129, 140, 248, 0.22) 0%, transparent 40%),
+                radial-gradient(circle at 88% 10%, rgba(251, 191, 36, 0.16) 0%, transparent 35%),
+                radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.1) 0%, transparent 50%),
+                linear-gradient(180deg, #eef2ff 0%, #f8fafc 45%, #f5f3ff 100%);
         }
 
         .ny-snow-canvas {
@@ -895,39 +935,49 @@ ob_start();
             z-index: 1100;
         }
 
-        /* Гирлянда с огоньками вдоль верхнего края */
-        .ny-garland {
+        /* Пышная еловая гирлянда с шарами и огоньками */
+        .ny-garland-wrap {
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 24px;
+            height: 54px;
+            pointer-events: none;
+            z-index: 6;
+            overflow: hidden;
+        }
+
+        .ny-garland-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 44px;
+            display: block;
+            filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.18));
+        }
+
+        .ny-garland {
+            position: relative;
+            width: 100%;
+            height: 46px;
             display: flex;
             justify-content: space-around;
             align-items: flex-start;
-            padding: 0 8px;
-            pointer-events: none;
-            z-index: 3;
-        }
-
-        .ny-garland::before {
-            content: '';
-            position: absolute;
-            top: 4px;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: rgba(148, 163, 184, 0.4);
-            border-radius: 999px;
+            padding: 0 10px;
         }
 
         .ny-bulb {
             position: relative;
-            top: 5px;
+            top: 12px;
             width: 9px;
             height: 12px;
             border-radius: 50% 50% 55% 55%;
-            animation: nyBulbTwinkle 2.2s ease-in-out infinite;
+            animation: nyBulbTwinkle 2s ease-in-out infinite;
+        }
+
+        .ny-bulb:nth-child(even) {
+            top: 18px;
         }
 
         .ny-bulb::before {
@@ -939,31 +989,72 @@ ob_start();
             width: 4px;
             height: 3px;
             border-radius: 2px 2px 0 0;
-            background: #64748b;
+            background: #475569;
         }
 
         .ny-bulb--gold {
             background: #fde047;
-            box-shadow: 0 0 10px 2px rgba(253, 224, 71, 0.75);
+            box-shadow: 0 0 12px 3px rgba(253, 224, 71, 0.85);
             animation-delay: 0s;
         }
 
         .ny-bulb--ruby {
             background: #fb7185;
-            box-shadow: 0 0 10px 2px rgba(251, 113, 133, 0.75);
+            box-shadow: 0 0 12px 3px rgba(251, 113, 133, 0.85);
             animation-delay: 0.45s;
         }
 
         .ny-bulb--ice {
             background: #38bdf8;
-            box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.75);
+            box-shadow: 0 0 12px 3px rgba(56, 189, 248, 0.85);
             animation-delay: 0.9s;
         }
 
         .ny-bulb--mint {
             background: #34d399;
-            box-shadow: 0 0 10px 2px rgba(52, 211, 153, 0.75);
+            box-shadow: 0 0 12px 3px rgba(52, 211, 153, 0.85);
             animation-delay: 1.35s;
+        }
+
+        .ny-bauble {
+            position: relative;
+            top: 14px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            transform-origin: top center;
+            animation: nyBaubleSwing 3.8s ease-in-out infinite;
+            box-shadow:
+                inset -3px -3px 5px rgba(0, 0, 0, 0.28),
+                inset 3px 3px 4px rgba(255, 255, 255, 0.55),
+                0 4px 10px rgba(15, 23, 42, 0.25);
+        }
+
+        .ny-bauble::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            border-radius: 2px;
+            background: linear-gradient(135deg, #fde047, #ca8a04);
+        }
+
+        .ny-bauble--red {
+            background: radial-gradient(circle at 32% 30%, #fda4af, #e11d48 65%, #9f1239 100%);
+            animation-delay: 0s;
+        }
+
+        .ny-bauble--gold {
+            background: radial-gradient(circle at 32% 30%, #fef08a, #eab308 65%, #a16207 100%);
+            animation-delay: 0.8s;
+        }
+
+        .ny-bauble--blue {
+            background: radial-gradient(circle at 32% 30%, #bae6fd, #0284c7 65%, #075985 100%);
+            animation-delay: 1.6s;
         }
 
         @keyframes nyBulbTwinkle {
@@ -972,12 +1063,220 @@ ob_start();
                 transform: scale(1);
             }
             50% {
-                opacity: 0.45;
-                transform: scale(0.88);
+                opacity: 0.42;
+                transform: scale(0.86);
             }
         }
 
+        @keyframes nyBaubleSwing {
+            0%, 100% {
+                transform: rotate(-4deg);
+            }
+            50% {
+                transform: rotate(4deg);
+            }
+        }
+
+        /* Декоративный новогодний разделитель со сценкой (Дед Мороз, ёлка, снеговик) */
+        .ny-divider {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 14px 0 6px;
+        }
+
+        .ny-divider-line {
+            flex: 1;
+            height: 1px;
+            pointer-events: none;
+            background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.5), rgba(251, 191, 36, 0.65), rgba(129, 140, 248, 0.5), transparent);
+        }
+
+        .ny-scene-badge {
+            display: inline-flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 6px 16px 4px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(238, 242, 255, 0.92) 100%);
+            border: 1px solid rgba(199, 210, 254, 0.85);
+            box-shadow:
+                0 6px 18px rgba(79, 70, 229, 0.14),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .ny-scene-badge:hover {
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        .ny-scene-badge:active {
+            transform: scale(0.96);
+        }
+
+        .ny-scene-svg {
+            display: block;
+            width: 156px;
+            height: 46px;
+            overflow: visible;
+        }
+
+        .ny-scene-santa {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: nySantaBob 2.6s ease-in-out infinite;
+        }
+
+        .ny-scene-hand {
+            transform-box: fill-box;
+            transform-origin: 20% 80%;
+            animation: nySantaWave 1.8s ease-in-out infinite;
+        }
+
+        .ny-scene-star {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: nyStarPulse 2.4s ease-in-out infinite;
+        }
+
+        .ny-scene-snowman {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: nySantaBob 3.1s ease-in-out 0.4s infinite;
+        }
+
+        @keyframes nySantaBob {
+            0%, 100% {
+                transform: translateY(0) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-1.5px) rotate(-1.5deg);
+            }
+        }
+
+        @keyframes nySantaWave {
+            0%, 100% {
+                transform: rotate(0deg);
+            }
+            50% {
+                transform: rotate(-18deg);
+            }
+        }
+
+        @keyframes nyStarPulse {
+            0%, 100% {
+                transform: scale(1) rotate(0deg);
+                filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.5));
+            }
+            50% {
+                transform: scale(1.18) rotate(12deg);
+                filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.95));
+            }
+        }
+
+        /* Сосульки под гирляндой */
+        .ny-icicles {
+            position: absolute;
+            top: 2px;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            pointer-events: none;
+            opacity: 0.72;
+        }
+
+        /* Пролетающий Дед Мороз на санях с оленем */
+        .ny-santa-flight {
+            position: fixed;
+            top: 72px;
+            left: -180px;
+            width: 146px;
+            height: 54px;
+            z-index: 1090;
+            pointer-events: auto;
+            cursor: pointer;
+            filter: drop-shadow(0 6px 12px rgba(30, 27, 75, 0.25));
+            animation: nySantaFlyAcross 22s linear infinite;
+            will-change: transform;
+        }
+
+        .ny-santa-flight svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        .ny-rudolph-nose {
+            animation: nyNoseGlow 1s ease-in-out infinite;
+        }
+
+        @keyframes nyNoseGlow {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.55;
+                transform: scale(0.85);
+            }
+        }
+
+        @keyframes nySantaFlyAcross {
+            0% {
+                transform: translate3d(-40px, 14px, 0) rotate(-3deg);
+                opacity: 0;
+            }
+            4% {
+                opacity: 1;
+            }
+            20% {
+                transform: translate3d(28vw, -8px, 0) rotate(2deg);
+            }
+            40% {
+                transform: translate3d(58vw, 12px, 0) rotate(-2deg);
+            }
+            60% {
+                transform: translate3d(88vw, -10px, 0) rotate(2deg);
+            }
+            74% {
+                transform: translate3d(calc(100vw + 190px), 6px, 0) rotate(-1deg);
+                opacity: 1;
+            }
+            75%, 100% {
+                transform: translate3d(calc(100vw + 220px), 6px, 0);
+                opacity: 0;
+            }
+        }
+
+        /* Снежный край на рекламном слайдере */
+        .ny-carousel-frost {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 14px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(224, 242, 254, 0.22) 60%, transparent 100%);
+            border-radius: 16px 16px 0 0;
+            pointer-events: none;
+            z-index: 4;
+        }
+
         /* Зимний декор карточек и баннеров */
+        .ny-card-snow-cap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(224, 242, 254, 0.25) 65%, transparent 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
+
         .ny-card-flake {
             position: absolute;
             top: 8px;
@@ -985,11 +1284,11 @@ ob_start();
             width: 24px;
             height: 24px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.78);
+            background: rgba(255, 255, 255, 0.84);
             backdrop-filter: blur(6px);
             -webkit-backdrop-filter: blur(6px);
-            border: 1px solid rgba(191, 219, 254, 0.9);
-            box-shadow: 0 2px 8px rgba(30, 41, 59, 0.14);
+            border: 1px solid rgba(191, 219, 254, 0.95);
+            box-shadow: 0 2px 10px rgba(79, 70, 229, 0.18);
             color: #4f46e5;
             font-size: 12px;
             line-height: 1;
@@ -998,39 +1297,89 @@ ob_start();
             justify-content: center;
             pointer-events: none;
             z-index: 2;
-            opacity: 0.9;
+            opacity: 0.92;
             transition: transform 0.35s ease, opacity 0.35s ease;
         }
 
         .user-card:hover .ny-card-flake {
-            transform: rotate(35deg) scale(1.08);
+            transform: rotate(45deg) scale(1.12);
             opacity: 1;
         }
 
         .ny-winter-page .ad-carousel {
-            border-color: rgba(165, 180, 252, 0.35);
+            border-color: rgba(165, 180, 252, 0.45);
             box-shadow:
-                0 12px 32px -10px rgba(79, 70, 229, 0.18),
-                0 0 0 1px rgba(255, 255, 255, 0.7),
+                0 12px 34px -10px rgba(79, 70, 229, 0.22),
+                0 0 0 1px rgba(255, 255, 255, 0.85),
                 0 1px 3px rgba(0, 0, 0, 0.05);
         }
 
         .ny-winter-page .user-card {
             box-shadow:
-                0 4px 14px rgba(79, 70, 229, 0.08),
+                0 4px 16px rgba(79, 70, 229, 0.1),
                 0 1px 4px rgba(0, 0, 0, 0.04),
-                0 0 0 1px rgba(199, 210, 254, 0.35);
+                0 0 0 1px rgba(199, 210, 254, 0.45);
         }
 
         .ny-winter-page .user-card--online {
             box-shadow:
-                0 4px 16px rgba(34, 197, 94, 0.28),
-                0 0 0 3px rgba(34, 197, 94, 0.18);
+                0 4px 16px rgba(34, 197, 94, 0.3),
+                0 0 0 3px rgba(34, 197, 94, 0.2);
+        }
+
+        /* Мини-колпак Санты на кнопке PWA */
+        .ny-fab-hat {
+            position: absolute;
+            top: -11px;
+            right: 8px;
+            width: 0;
+            height: 0;
+            border-left: 9px solid transparent;
+            border-right: 9px solid transparent;
+            border-bottom: 16px solid #dc2626;
+            transform: rotate(16deg);
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .ny-fab-hat::before {
+            content: '';
+            position: absolute;
+            top: 13px;
+            left: -11px;
+            width: 22px;
+            height: 5px;
+            border-radius: 999px;
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+        }
+
+        .ny-fab-hat::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -3px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .ny-bulb {
+            .ny-bulb,
+            .ny-bauble,
+            .ny-scene-star,
+            .ny-scene-santa,
+            .ny-scene-hand,
+            .ny-scene-snowman,
+            .ny-santa-flight,
+            .ny-rudolph-nose {
                 animation: none !important;
+            }
+            .ny-santa-flight {
+                display: none !important;
             }
         }
 
@@ -1604,11 +1953,16 @@ ob_start();
 
             .mobile-page-container.ny-winter-page {
                 background:
-                    radial-gradient(circle at 12% 8%, rgba(165, 180, 252, 0.22) 0%, transparent 40%),
-                    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.12) 0%, transparent 35%),
-                    linear-gradient(180deg, #f1f5ff 0%, #f8f9fc 50%, #f5f3ff 100%);
+                    radial-gradient(circle at 12% 8%, rgba(129, 140, 248, 0.24) 0%, transparent 40%),
+                    radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.16) 0%, transparent 35%),
+                    radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.1) 0%, transparent 48%),
+                    linear-gradient(180deg, #eef2ff 0%, #f8fafc 50%, #f5f3ff 100%);
                 border-radius: 28px;
-                padding-top: 52px;
+                padding-top: 66px;
+            }
+
+            .ny-garland-wrap {
+                border-radius: 28px 28px 0 0;
             }
 
             /* Рекламный слайдер для ПК */
@@ -1989,20 +2343,34 @@ ob_start();
         }
     </style>
 
-    <!-- Новогодняя гирлянда (без текста) -->
-    <div class="ny-garland" aria-hidden="true">
-        <span class="ny-bulb ny-bulb--gold"></span>
-        <span class="ny-bulb ny-bulb--ruby"></span>
-        <span class="ny-bulb ny-bulb--ice"></span>
-        <span class="ny-bulb ny-bulb--mint"></span>
-        <span class="ny-bulb ny-bulb--gold"></span>
-        <span class="ny-bulb ny-bulb--ruby"></span>
-        <span class="ny-bulb ny-bulb--ice"></span>
-        <span class="ny-bulb ny-bulb--mint"></span>
-        <span class="ny-bulb ny-bulb--gold"></span>
-        <span class="ny-bulb ny-bulb--ruby"></span>
-        <span class="ny-bulb ny-bulb--ice"></span>
-        <span class="ny-bulb ny-bulb--mint"></span>
+    <!-- Пышная новогодняя гирлянда и сосульки (без текста) -->
+    <div class="ny-garland-wrap" aria-hidden="true">
+        <svg class="ny-icicles" viewBox="0 0 1200 22" preserveAspectRatio="none">
+            <polygon points="18,0 24,15 30,0 58,0 62,11 66,0 108,0 114,18 120,0 172,0 176,12 180,0 232,0 238,16 244,0 296,0 301,10 306,0 356,0 362,17 368,0 416,0 420,11 424,0 478,0 484,15 490,0 546,0 550,10 554,0 606,0 612,18 618,0 672,0 676,12 680,0 732,0 738,16 744,0 798,0 802,11 806,0 860,0 866,17 872,0 924,0 928,12 932,0 986,0 992,16 998,0 1052,0 1056,11 1060,0 1114,0 1120,18 1126,0 1172,0 1176,12 1180,0"
+                fill="rgba(224, 242, 254, 0.85)" stroke="rgba(186, 230, 253, 0.9)" stroke-width="0.8" />
+        </svg>
+        <svg class="ny-garland-svg" viewBox="0 0 1200 44" preserveAspectRatio="none">
+            <path d="M0,4 Q75,30 150,4 T300,4 T450,4 T600,4 T750,4 T900,4 T1050,4 T1200,4"
+                fill="none" stroke="#166534" stroke-width="6" stroke-linecap="round" />
+            <path d="M0,4 Q75,30 150,4 T300,4 T450,4 T600,4 T750,4 T900,4 T1050,4 T1200,4"
+                fill="none" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="4 7" opacity="0.7" />
+            <path d="M0,8 Q75,34 150,8 T300,8 T450,8 T600,8 T750,8 T900,8 T1050,8 T1200,8"
+                fill="none" stroke="#facc15" stroke-width="1.2" opacity="0.65" />
+        </svg>
+        <div class="ny-garland">
+            <span class="ny-bulb ny-bulb--gold"></span>
+            <span class="ny-bauble ny-bauble--red"></span>
+            <span class="ny-bulb ny-bulb--ice"></span>
+            <span class="ny-bulb ny-bulb--mint"></span>
+            <span class="ny-bauble ny-bauble--gold"></span>
+            <span class="ny-bulb ny-bulb--ruby"></span>
+            <span class="ny-bulb ny-bulb--gold"></span>
+            <span class="ny-bauble ny-bauble--blue"></span>
+            <span class="ny-bulb ny-bulb--mint"></span>
+            <span class="ny-bulb ny-bulb--ice"></span>
+            <span class="ny-bauble ny-bauble--red"></span>
+            <span class="ny-bulb ny-bulb--gold"></span>
+        </div>
     </div>
 
     <!-- Рекламный слайдер -->
@@ -2016,6 +2384,7 @@ ob_start();
         <?php if (count($validAds) > 0): ?>
             <div class="ad-carousel-container">
                 <div id="adCarousel" class="carousel slide ad-carousel" data-bs-ride="carousel" data-bs-interval="3000">
+                    <div class="ny-carousel-frost" aria-hidden="true"></div>
                     <!-- Слайды -->
                     <div class="carousel-inner">
                         <?php foreach ($validAds as $index => $ad): ?>
@@ -2134,6 +2503,87 @@ ob_start();
         $malePlaceholderSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320"><defs><linearGradient id="bgM" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dbeafe"/><stop offset="55%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#60a5fa"/></linearGradient></defs><rect width="320" height="320" fill="url(#bgM)"/><circle cx="160" cy="118" r="52" fill="#1d4ed8"/><path d="M72 298c8-58 44-92 88-92s80 34 88 92H72z" fill="#1e40af"/><circle cx="146" cy="112" r="5" fill="#dbeafe"/><circle cx="174" cy="112" r="5" fill="#dbeafe"/><path d="M144 132c10 8 22 8 32 0" fill="none" stroke="#dbeafe" stroke-width="4" stroke-linecap="round"/></svg>';
         $femalePlaceholderSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320"><defs><linearGradient id="bgF" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fce7f3"/><stop offset="55%" stop-color="#f9a8d4"/><stop offset="100%" stop-color="#f472b6"/></linearGradient></defs><rect width="320" height="320" fill="url(#bgF)"/><circle cx="160" cy="114" r="50" fill="#be185d"/><path d="M160 184l86 114H74l86-114z" fill="#9d174d"/><circle cx="146" cy="110" r="5" fill="#fce7f3"/><circle cx="174" cy="110" r="5" fill="#fce7f3"/><path d="M144 130c10 8 22 8 32 0" fill="none" stroke="#fce7f3" stroke-width="4" stroke-linecap="round"/></svg>';
         ?>
+        <div class="ny-divider">
+            <span class="ny-divider-line" aria-hidden="true"></span>
+            <div class="ny-scene-badge" id="ny-scene-badge" aria-hidden="true">
+                <svg class="ny-scene-svg" viewBox="0 0 200 58" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Снежный сугроб -->
+                    <ellipse cx="100" cy="53" rx="92" ry="5" fill="#e0f2fe" />
+
+                    <!-- Подарки слева -->
+                    <rect x="14" y="38" width="14" height="13" rx="2" fill="#e11d48" />
+                    <rect x="19" y="38" width="4" height="13" fill="#fde047" />
+                    <rect x="14" y="43" width="14" height="3" fill="#fde047" />
+                    <rect x="30" y="41" width="11" height="10" rx="2" fill="#2563eb" />
+                    <rect x="34" y="41" width="3" height="10" fill="#f8fafc" />
+
+                    <!-- Нарядная ёлочка -->
+                    <rect x="57" y="44" width="6" height="8" rx="1" fill="#78350f" />
+                    <polygon points="60,12 42,32 78,32" fill="#15803d" />
+                    <polygon points="60,21 38,44 82,44" fill="#166534" />
+                    <circle cx="54" cy="27" r="2.2" fill="#fb7185" />
+                    <circle cx="66" cy="29" r="2.2" fill="#fde047" />
+                    <circle cx="49" cy="39" r="2.3" fill="#38bdf8" />
+                    <circle cx="62" cy="36" r="2.3" fill="#fde047" />
+                    <circle cx="72" cy="40" r="2.2" fill="#fb7185" />
+                    <polygon class="ny-scene-star" points="60,3 62.2,8.5 68,8.8 63.4,12.4 65,18 60,14.8 55,18 56.6,12.4 52,8.8 57.8,8.5" fill="#facc15" />
+
+                    <!-- Дед Мороз в центре -->
+                    <g class="ny-scene-santa">
+                        <!-- Мешок за спиной -->
+                        <ellipse cx="90" cy="41" rx="7" ry="9" fill="#991b1b" />
+                        <!-- Шуба -->
+                        <path d="M95 27 C93 27 89 48 89 51 L115 51 C115 48 111 27 109 27 Z" fill="#dc2626" />
+                        <!-- Белая полоса шубы и ремень -->
+                        <rect x="100.5" y="29" width="3" height="22" fill="#ffffff" />
+                        <rect x="92" y="38" width="20" height="3" rx="1" fill="#1e293b" />
+                        <rect x="100" y="37.5" width="4" height="4" rx="0.8" fill="#facc15" />
+                        <!-- Рука машет -->
+                        <g class="ny-scene-hand">
+                            <path d="M110 31 L119 23" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round" />
+                            <circle cx="120" cy="22" r="2.6" fill="#ffffff" />
+                        </g>
+                        <!-- Левая рука с посохом -->
+                        <path d="M94 31 L87 38" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round" />
+                        <line x1="85" y1="22" x2="85" y2="52" stroke="#eab308" stroke-width="2" stroke-linecap="round" />
+                        <circle cx="85" cy="21" r="2.2" fill="#fde047" />
+                        <!-- Голова, борода и колпак -->
+                        <circle cx="102" cy="19" r="6.5" fill="#fed7aa" />
+                        <circle cx="99.8" cy="17.8" r="0.9" fill="#1e293b" />
+                        <circle cx="104.2" cy="17.8" r="0.9" fill="#1e293b" />
+                        <circle cx="102" cy="19.8" r="1.2" fill="#fb7185" />
+                        <path d="M95 20 Q102 33 109 20 Q105 26 102 27 Q99 26 95 20 Z" fill="#ffffff" />
+                        <path d="M95 15 Q102 3 111 13 L109 16 L95 16 Z" fill="#dc2626" />
+                        <rect x="94.5" y="14" width="15" height="3.2" rx="1.6" fill="#ffffff" />
+                        <circle cx="112" cy="11" r="2.3" fill="#ffffff" />
+                    </g>
+
+                    <!-- Снеговик справа -->
+                    <g class="ny-scene-snowman">
+                        <circle cx="144" cy="43" r="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+                        <circle cx="144" cy="30" r="6.8" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+                        <circle cx="144" cy="20" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+                        <!-- Шарф -->
+                        <rect x="138" y="23.5" width="12" height="3.2" rx="1.5" fill="#3b82f6" />
+                        <path d="M147 26 L151 32" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" />
+                        <!-- Ведёрко-шляпа -->
+                        <polygon points="139.5,15.5 148.5,15.5 147,9 141,9" fill="#475569" />
+                        <!-- Глаза, пуговицы, нос-морковка -->
+                        <circle cx="142.3" cy="19" r="0.8" fill="#1e293b" />
+                        <circle cx="145.7" cy="19" r="0.8" fill="#1e293b" />
+                        <polygon points="144,20.2 149.5,21.2 144,22" fill="#f97316" />
+                        <circle cx="144" cy="30" r="1" fill="#1e293b" />
+                        <circle cx="144" cy="33.5" r="1" fill="#1e293b" />
+                    </g>
+
+                    <!-- Подарки справа -->
+                    <rect x="164" y="39" width="13" height="12" rx="2" fill="#10b981" />
+                    <rect x="169" y="39" width="3" height="12" fill="#fde047" />
+                    <rect x="179" y="42" width="10" height="9" rx="2" fill="#f59e0b" />
+                </svg>
+            </div>
+            <span class="ny-divider-line" aria-hidden="true"></span>
+        </div>
         <div class="user-photo-grid">
             <?php
             $showPresence = !empty($showPresence);
@@ -2157,6 +2607,7 @@ ob_start();
                 <a href="<?= BASE_URL ?>profile/view?id=<?= $user['id'] ?>" class="user-card-link">
                     <div class="<?= $userCardClasses ?>">
                         <div class="user-card-media">
+                            <span class="ny-card-snow-cap" aria-hidden="true"></span>
                             <span class="ny-card-flake" aria-hidden="true">❄</span>
                             <?php if ($hasMainPhoto): ?>
                                 <img src="<?= BASE_URL . UPLOAD_DIR . 'photos/' . rawurlencode($user['main_photo']) ?>"
@@ -2463,7 +2914,7 @@ ob_start();
             }
         }
 
-        // Новогодний падающий снег (без текста)
+        // Новогодний снег, резные снежинки, золотые искры и салюты при нажатии (без текста)
         const snowCanvas = document.getElementById('ny-snow-canvas');
         if (snowCanvas && snowCanvas.getContext) {
             const ctx = snowCanvas.getContext('2d');
@@ -2473,6 +2924,10 @@ ob_start();
             let height = 0;
             let dpr = 1;
             let flakes = [];
+            let goldSparks = [];
+            let bursts = [];
+            let nextAutoFireworkAt = 1.6;
+            let elapsedTime = 0;
 
             function resizeCanvas() {
                 dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2484,68 +2939,179 @@ ob_start();
             }
 
             function createFlake(randomY) {
-                const radius = 1.4 + Math.random() * 3.1;
+                const isCrystal = Math.random() < 0.28;
+                const radius = isCrystal ? (4 + Math.random() * 3.5) : (1.3 + Math.random() * 2.6);
                 return {
                     x: Math.random() * width,
-                    y: randomY ? Math.random() * height : -12,
+                    y: randomY ? Math.random() * height : -16,
                     r: radius,
-                    vy: 22 + radius * 11 + Math.random() * 14,
+                    vy: (isCrystal ? 18 : 24) + radius * 7 + Math.random() * 14,
                     vx: (Math.random() - 0.5) * 14,
-                    swayAmp: 0.35 + Math.random() * 0.85,
+                    swayAmp: 0.4 + Math.random() * 0.9,
                     swayPhase: Math.random() * Math.PI * 2,
-                    alpha: 0.35 + Math.random() * 0.55,
-                    crystal: radius > 3.5
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.9,
+                    alpha: isCrystal ? (0.55 + Math.random() * 0.35) : (0.35 + Math.random() * 0.5),
+                    crystal: isCrystal
                 };
             }
 
-            function initFlakes() {
-                const targetCount = width < 768 ? 36 : 62;
+            function createGoldSpark(randomY) {
+                return {
+                    x: Math.random() * width,
+                    y: randomY ? Math.random() * height : height + 10,
+                    r: 1.2 + Math.random() * 2,
+                    vy: -(12 + Math.random() * 18),
+                    vx: (Math.random() - 0.5) * 12,
+                    phase: Math.random() * Math.PI * 2,
+                    alpha: 0.35 + Math.random() * 0.45
+                };
+            }
+
+            function initParticles() {
+                const flakeCount = width < 768 ? 42 : 74;
+                const sparkCount = width < 768 ? 14 : 24;
                 flakes = [];
-                for (let i = 0; i < targetCount; i++) {
+                goldSparks = [];
+                for (let i = 0; i < flakeCount; i++) {
                     flakes.push(createFlake(true));
                 }
+                for (let i = 0; i < sparkCount; i++) {
+                    goldSparks.push(createGoldSpark(true));
+                }
+            }
+
+            function spawnFirework(x, y, count, maxAlpha) {
+                const colors = ['#fde047', '#fb7185', '#38bdf8', '#34d399', '#c084fc', '#ffffff'];
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+                    const speed = 55 + Math.random() * 125;
+                    bursts.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 25,
+                        r: 1.6 + Math.random() * 2.2,
+                        life: 0,
+                        maxLife: 0.75 + Math.random() * 0.45,
+                        maxAlpha: maxAlpha,
+                        color: colors[i % colors.length]
+                    });
+                }
+            }
+
+            function drawCrystalFlake(f) {
+                ctx.save();
+                ctx.translate(f.x, f.y);
+                ctx.rotate(f.rot);
+                ctx.globalAlpha = f.alpha;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.shadowColor = 'rgba(147, 197, 253, 0.85)';
+                ctx.shadowBlur = 6;
+                ctx.lineWidth = 1.05;
+                ctx.lineCap = 'round';
+                const arm = f.r;
+                for (let a = 0; a < 6; a++) {
+                    ctx.rotate(Math.PI / 3);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(0, -arm);
+                    ctx.moveTo(0, -arm * 0.58);
+                    ctx.lineTo(-arm * 0.26, -arm * 0.78);
+                    ctx.moveTo(0, -arm * 0.58);
+                    ctx.lineTo(arm * 0.26, -arm * 0.78);
+                    ctx.stroke();
+                }
+                ctx.restore();
             }
 
             function renderFrame(ts) {
                 if (!lastTs) lastTs = ts;
                 const dt = Math.min((ts - lastTs) / 1000, 0.05);
                 lastTs = ts;
+                elapsedTime += dt;
 
                 ctx.clearRect(0, 0, width, height);
+
+                if (elapsedTime >= nextAutoFireworkAt) {
+                    spawnFirework(
+                        width * (0.15 + Math.random() * 0.7),
+                        height * (0.12 + Math.random() * 0.22),
+                        18,
+                        0.65
+                    );
+                    nextAutoFireworkAt = elapsedTime + 4.2 + Math.random() * 2.8;
+                }
 
                 for (let i = 0; i < flakes.length; i++) {
                     const f = flakes[i];
                     f.swayPhase += dt * 1.4;
+                    f.rot += f.rotSpeed * dt;
                     f.x += (f.vx + Math.sin(f.swayPhase) * f.swayAmp * 16) * dt;
                     f.y += f.vy * dt;
 
-                    if (f.y > height + 12) {
+                    if (f.y > height + 16) {
                         flakes[i] = createFlake(false);
                         continue;
                     }
-                    if (f.x < -12) f.x = width + 12;
-                    if (f.x > width + 12) f.x = -12;
-
-                    ctx.save();
-                    ctx.globalAlpha = f.alpha;
-                    ctx.fillStyle = '#ffffff';
-                    ctx.shadowColor = 'rgba(186, 230, 253, 0.9)';
-                    ctx.shadowBlur = f.r * 2.2;
-                    ctx.beginPath();
-                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                    ctx.fill();
+                    if (f.x < -16) f.x = width + 16;
+                    if (f.x > width + 16) f.x = -16;
 
                     if (f.crystal) {
-                        ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
-                        ctx.lineWidth = 0.8;
-                        const arm = f.r * 1.45;
+                        drawCrystalFlake(f);
+                    } else {
+                        ctx.save();
+                        ctx.globalAlpha = f.alpha;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.shadowColor = 'rgba(186, 230, 253, 0.9)';
+                        ctx.shadowBlur = f.r * 2.2;
                         ctx.beginPath();
-                        ctx.moveTo(f.x - arm, f.y);
-                        ctx.lineTo(f.x + arm, f.y);
-                        ctx.moveTo(f.x, f.y - arm);
-                        ctx.lineTo(f.x, f.y + arm);
-                        ctx.stroke();
+                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
                     }
+                }
+
+                for (let k = 0; k < goldSparks.length; k++) {
+                    const g = goldSparks[k];
+                    g.phase += dt * 3.2;
+                    g.x += (g.vx + Math.sin(g.phase) * 8) * dt;
+                    g.y += g.vy * dt;
+                    if (g.y < -12) {
+                        goldSparks[k] = createGoldSpark(false);
+                        continue;
+                    }
+                    const twinkle = 0.55 + 0.45 * Math.sin(g.phase * 1.5);
+                    ctx.save();
+                    ctx.globalAlpha = g.alpha * twinkle;
+                    ctx.fillStyle = '#fde047';
+                    ctx.shadowColor = 'rgba(250, 204, 21, 0.95)';
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                for (let j = bursts.length - 1; j >= 0; j--) {
+                    const b = bursts[j];
+                    b.life += dt;
+                    if (b.life >= b.maxLife) {
+                        bursts.splice(j, 1);
+                        continue;
+                    }
+                    b.vy += 180 * dt;
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+                    const progress = 1 - b.life / b.maxLife;
+                    ctx.save();
+                    ctx.globalAlpha = progress * b.maxAlpha;
+                    ctx.fillStyle = b.color;
+                    ctx.shadowColor = b.color;
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r * progress, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.restore();
                 }
 
@@ -2553,14 +3119,34 @@ ob_start();
             }
 
             resizeCanvas();
-            initFlakes();
+            initParticles();
             if (!prefersReducedMotion) {
                 requestAnimationFrame(renderFrame);
+                document.addEventListener('pointerdown', function(e) {
+                    spawnFirework(e.clientX, e.clientY, 14, 0.9);
+                }, { passive: true });
+
+                const santaFlightEl = document.getElementById('ny-santa-flight');
+                if (santaFlightEl) {
+                    santaFlightEl.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        spawnFirework(e.clientX, e.clientY, 30, 1);
+                    });
+                }
+
+                const sceneBadgeEl = document.getElementById('ny-scene-badge');
+                if (sceneBadgeEl) {
+                    sceneBadgeEl.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const r = sceneBadgeEl.getBoundingClientRect();
+                        spawnFirework(r.left + r.width / 2, r.top + r.height / 2, 28, 1);
+                    });
+                }
             }
 
             window.addEventListener('resize', function() {
                 resizeCanvas();
-                initFlakes();
+                initParticles();
             });
         }
     });
