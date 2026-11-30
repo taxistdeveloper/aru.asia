@@ -409,11 +409,12 @@ ob_start();
                         class="form-control"
                         id="date_time"
                         name="date_time"
+                        min="<?= date('Y-m-d\TH:i') ?>"
                         max="<?= Helper::getMaxPlanningDateTimeLocal() ?>"
                         aria-describedby="date_time_hint"
                         required>
                     <small id="date_time_hint" class="form-text text-muted">
-                        Укажите дату в пределах <?= Helper::getMaxPlanningDays() ?> дней от сегодня.
+                        Укажите дату от сегодня в пределах <?= Helper::getMaxPlanningDays() ?> дней.
                     </small>
                 </div>
 
@@ -428,16 +429,60 @@ ob_start();
 
 <script>
     const dateTimeInput = document.getElementById('date_time');
+    const appTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
+    const serverRenderTimestampMs = <?= time() * 1000 ?>;
+    const clientRenderTimestampMs = Date.now();
+    const dateTimeUnderflowMsg = 'Нельзя указать прошедшую дату и время.\nВыберите другую дату.';
+    const dateTimeOverflowMsg = 'Не более <?= Helper::getMaxPlanningDays() ?> дней.\nВыберите другую дату.';
 
-    dateTimeInput.addEventListener('invalid', function() {
-        if (this.validity.rangeOverflow) {
-            this.setCustomValidity('Не более <?= Helper::getMaxPlanningDays() ?> дней.\nВыберите другую дату.');
+    function getCurrentAppDateTimeLocal() {
+        const elapsedMs = Date.now() - clientRenderTimestampMs;
+        const appNow = new Date(serverRenderTimestampMs + elapsedMs + appTimezoneOffsetMinutes * 60000);
+        const pad = function(n) {
+            return String(n).padStart(2, '0');
+        };
+        return appNow.getUTCFullYear() + '-' + pad(appNow.getUTCMonth() + 1) + '-' + pad(appNow.getUTCDate()) +
+            'T' + pad(appNow.getUTCHours()) + ':' + pad(appNow.getUTCMinutes());
+    }
+
+    function validateDateTimeRange() {
+        if (!dateTimeInput) return;
+        const val = (dateTimeInput.value || '').trim();
+        const currentMin = getCurrentAppDateTimeLocal();
+        dateTimeInput.min = currentMin;
+
+        if (dateTimeInput.validity.rangeUnderflow || (val && val < currentMin)) {
+            dateTimeInput.setCustomValidity(dateTimeUnderflowMsg);
+        } else if (dateTimeInput.validity.rangeOverflow) {
+            dateTimeInput.setCustomValidity(dateTimeOverflowMsg);
+        } else {
+            dateTimeInput.setCustomValidity('');
         }
-    });
+    }
 
-    dateTimeInput.addEventListener('input', function() {
-        this.setCustomValidity('');
-    });
+    if (dateTimeInput) {
+        dateTimeInput.addEventListener('invalid', function() {
+            if (this.validity.rangeUnderflow) {
+                this.setCustomValidity(dateTimeUnderflowMsg);
+            } else if (this.validity.rangeOverflow) {
+                this.setCustomValidity(dateTimeOverflowMsg);
+            }
+        });
+
+        dateTimeInput.addEventListener('input', validateDateTimeRange);
+        dateTimeInput.addEventListener('change', validateDateTimeRange);
+    }
+
+    const dateCreateForm = document.querySelector('.date-create-form');
+    if (dateCreateForm) {
+        dateCreateForm.addEventListener('submit', function(e) {
+            validateDateTimeRange();
+            if (dateTimeInput && !dateTimeInput.checkValidity()) {
+                e.preventDefault();
+                dateTimeInput.reportValidity();
+            }
+        });
+    }
 </script>
 
 <?php

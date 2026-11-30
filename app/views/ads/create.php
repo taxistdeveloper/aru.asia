@@ -1107,6 +1107,7 @@ ob_start();
                                 class="form-control"
                                 id="start_date"
                                 name="start_date"
+                                min="<?= date('Y-m-d') ?>"
                                 value="<?= isset($old['start_date']) ? Helper::escape($old['start_date']) : '' ?>"
                                 required>
                         </div>
@@ -2429,9 +2430,47 @@ ob_start();
             });
         }
 
+        const adAppTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
+        const adServerRenderTimestampMs = <?= time() * 1000 ?>;
+        const adClientRenderTimestampMs = Date.now();
+        const startDateUnderflowMsg = 'Нельзя указать прошедшую дату начала показа.';
+
+        function getCurrentAppIsoDate() {
+            const elapsedMs = Date.now() - adClientRenderTimestampMs;
+            const appNow = new Date(adServerRenderTimestampMs + elapsedMs + adAppTimezoneOffsetMinutes * 60000);
+            return appNow.getUTCFullYear() + '-' + pad2(appNow.getUTCMonth() + 1) + '-' + pad2(appNow.getUTCDate());
+        }
+
+        function validateAdStartDate() {
+            if (!startDateInput) return true;
+            const currentMinDate = getCurrentAppIsoDate();
+            startDateInput.min = currentMinDate;
+            const startVal = (startDateInput.value || '').trim();
+            if (startDateInput.validity.rangeUnderflow || (startVal && startVal < currentMinDate)) {
+                startDateInput.setCustomValidity(startDateUnderflowMsg);
+                startDateInput.classList.add('is-invalid');
+                return false;
+            }
+            startDateInput.setCustomValidity('');
+            startDateInput.classList.remove('is-invalid');
+            return true;
+        }
+
         if (startDateInput) {
-            startDateInput.addEventListener('change', computeEndDate);
-            startDateInput.addEventListener('input', computeEndDate);
+            startDateInput.addEventListener('invalid', function() {
+                if (this.validity.rangeUnderflow) {
+                    this.setCustomValidity(startDateUnderflowMsg);
+                    this.classList.add('is-invalid');
+                }
+            });
+            startDateInput.addEventListener('change', function() {
+                validateAdStartDate();
+                computeEndDate();
+            });
+            startDateInput.addEventListener('input', function() {
+                validateAdStartDate();
+                computeEndDate();
+            });
         }
 
         // Один раз посчитаем сразу при открытии страницы
@@ -2480,6 +2519,15 @@ ob_start();
         const form = document.querySelector('.ad-create-form');
         if (form) {
             form.addEventListener('submit', function(e) {
+                if (!validateAdStartDate()) {
+                    e.preventDefault();
+                    if (startDateInput) {
+                        startDateInput.reportValidity();
+                        startDateInput.focus();
+                    }
+                    return false;
+                }
+
                 const base64Input = document.getElementById('image_cropped_base64');
                 if (!base64Input || !base64Input.value || !base64Input.value.startsWith('data:image/')) {
                     e.preventDefault();

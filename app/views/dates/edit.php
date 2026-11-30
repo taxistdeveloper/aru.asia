@@ -313,6 +313,7 @@ ob_start();
                         class="form-control"
                         id="date_time"
                         name="date_time"
+                        min="<?= date('Y-m-d\TH:i') ?>"
                         max="<?= Helper::getMaxPlanningDateTimeLocal() ?>"
                         required
                         value="<?= date('Y-m-d\TH:i', strtotime($date['date_time'])) ?>">
@@ -328,6 +329,63 @@ ob_start();
         </div>
     </form>
 </div>
+
+<script>
+    const editDateTimeInput = document.getElementById('date_time');
+    const editAppTimezoneOffsetMinutes = <?= (int) round(date('Z') / 60) ?>;
+    const editServerRenderTimestampMs = <?= time() * 1000 ?>;
+    const editClientRenderTimestampMs = Date.now();
+    const editDateTimeUnderflowMsg = 'Нельзя указать прошедшую дату и время.\nВыберите другую дату.';
+    const editDateTimeOverflowMsg = 'Не более <?= Helper::getMaxPlanningDays() ?> дней.\nВыберите другую дату.';
+
+    function getEditCurrentAppDateTimeLocal() {
+        const elapsedMs = Date.now() - editClientRenderTimestampMs;
+        const appNow = new Date(editServerRenderTimestampMs + elapsedMs + editAppTimezoneOffsetMinutes * 60000);
+        const pad = function(n) {
+            return String(n).padStart(2, '0');
+        };
+        return appNow.getUTCFullYear() + '-' + pad(appNow.getUTCMonth() + 1) + '-' + pad(appNow.getUTCDate()) +
+            'T' + pad(appNow.getUTCHours()) + ':' + pad(appNow.getUTCMinutes());
+    }
+
+    function validateEditDateTimeRange() {
+        if (!editDateTimeInput) return;
+        const val = (editDateTimeInput.value || '').trim();
+        const currentMin = getEditCurrentAppDateTimeLocal();
+        editDateTimeInput.min = currentMin;
+
+        if (editDateTimeInput.validity.rangeUnderflow || (val && val < currentMin)) {
+            editDateTimeInput.setCustomValidity(editDateTimeUnderflowMsg);
+        } else if (editDateTimeInput.validity.rangeOverflow) {
+            editDateTimeInput.setCustomValidity(editDateTimeOverflowMsg);
+        } else {
+            editDateTimeInput.setCustomValidity('');
+        }
+    }
+
+    if (editDateTimeInput) {
+        editDateTimeInput.addEventListener('invalid', function() {
+            if (this.validity.rangeUnderflow) {
+                this.setCustomValidity(editDateTimeUnderflowMsg);
+            } else if (this.validity.rangeOverflow) {
+                this.setCustomValidity(editDateTimeOverflowMsg);
+            }
+        });
+        editDateTimeInput.addEventListener('input', validateEditDateTimeRange);
+        editDateTimeInput.addEventListener('change', validateEditDateTimeRange);
+    }
+
+    const dateEditForm = document.querySelector('.date-edit-form');
+    if (dateEditForm) {
+        dateEditForm.addEventListener('submit', function(e) {
+            validateEditDateTimeRange();
+            if (editDateTimeInput && !editDateTimeInput.checkValidity()) {
+                e.preventDefault();
+                editDateTimeInput.reportValidity();
+            }
+        });
+    }
+</script>
 
 
 <?php

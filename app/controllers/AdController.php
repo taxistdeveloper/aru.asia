@@ -187,13 +187,19 @@ class AdController
 
         if (empty($startDate)) {
             $errors[] = 'Укажите дату начала показа рекламы';
+        } elseif (strtotime($startDate) === false) {
+            $errors[] = 'Неверный формат даты начала показа рекламы';
+        } elseif (strtotime($startDate) < strtotime(date('Y-m-d 00:00:00'))) {
+            $errors[] = 'Нельзя указать прошедшую дату начала показа рекламы';
         }
 
         if (empty($endDate)) {
             $errors[] = 'Укажите дату окончания показа рекламы';
+        } elseif (strtotime($endDate) === false) {
+            $errors[] = 'Неверный формат даты окончания показа рекламы';
         }
 
-        if (!empty($startDate) && !empty($endDate) && strtotime($endDate) <= strtotime($startDate)) {
+        if (!empty($startDate) && !empty($endDate) && strtotime($startDate) !== false && strtotime($endDate) !== false && strtotime($endDate) <= strtotime($startDate)) {
             $errors[] = 'Дата окончания должна быть позже даты начала';
         }
 
