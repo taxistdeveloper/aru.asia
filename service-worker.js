@@ -4,7 +4,7 @@
  * Обрабатывает push-уведомления в фоновом режиме
  */
 
-const CACHE_NAME = 'aru-app-v11'; // v11: новые PWA-иконки (фиолетовый фон вместо белого квадрата)
+const CACHE_NAME = 'aru-app-v13'; // v13: полная защита от скриншотов и водяной знак на всём сайте
 // Папка приложения = каталог, в котором лежит service-worker.js (например /aru-app/)
 const SW_SCRIPT = self.location.pathname || '/';
 const BASE_PATH = SW_SCRIPT.replace(/[^/]+$/, '');
@@ -40,7 +40,8 @@ self.addEventListener('install', function(event) {
                 BASE_URL,
                 BASE_URL + 'maintenance.html',
                 BASE_URL + 'assets/css/style.css',
-                BASE_URL + 'assets/js/main.js'
+                BASE_URL + 'assets/js/main.js',
+                BASE_URL + 'assets/js/watermark.js'
             ]).catch(function(err) {
                 console.warn('Service Worker: частичный сбой precache', err);
             });

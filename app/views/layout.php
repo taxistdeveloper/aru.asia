@@ -67,7 +67,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Кастомные стили -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=2">
 
     <style>
         /* Дополнительные стили для адаптивности */
@@ -473,18 +473,34 @@
     </style>
 </head>
 
-<body<?= isset($bodyClass) ? ' class="' . htmlspecialchars($bodyClass) . '"' : '' ?>>
-    <?php
-    // Определяем, находимся ли мы на landing странице
-    $currentUriForNav = $_SERVER['REQUEST_URI'] ?? '/';
-    $currentUriForNav = strtok($currentUriForNav, '?');
-    $scriptNameForNav = dirname($_SERVER['SCRIPT_NAME']);
-    if ($scriptNameForNav !== '/' && $scriptNameForNav !== '\\') {
-        $currentUriForNav = str_replace($scriptNameForNav, '', $currentUriForNav);
-    }
-    $currentUriForNav = trim($currentUriForNav, '/');
-    $isLandingPageNav = empty($currentUriForNav) && !Helper::isLoggedIn();
-    ?>
+<?php
+// Определяем текущий маршрут и включаем защиту от скриншотов на всём сайте (кроме админки)
+$currentUriForNav = $_SERVER['REQUEST_URI'] ?? '/';
+$currentUriForNav = strtok($currentUriForNav, '?');
+$scriptNameForNav = dirname($_SERVER['SCRIPT_NAME']);
+if ($scriptNameForNav !== '/' && $scriptNameForNav !== '\\') {
+    $currentUriForNav = str_replace($scriptNameForNav, '', $currentUriForNav);
+}
+$currentUriForNav = trim($currentUriForNav, '/');
+$isLandingPageNav = empty($currentUriForNav) && !Helper::isLoggedIn();
+
+$wmUri = strtolower($currentUriForNav);
+$wmEnabled = !(strpos($wmUri, 'admin') === 0)
+    && !(Helper::isAdminLoggedIn() && !Helper::isLoggedIn());
+
+$resolvedBodyClasses = [];
+if (!empty($bodyClass)) {
+    $resolvedBodyClasses[] = trim((string)$bodyClass);
+}
+if ($wmEnabled) {
+    $resolvedBodyClasses[] = 'aru-protected';
+}
+$bodyClassAttr = !empty($resolvedBodyClasses)
+    ? ' class="' . htmlspecialchars(implode(' ', $resolvedBodyClasses), ENT_QUOTES, 'UTF-8') . '"'
+    : '';
+?>
+
+<body<?= $bodyClassAttr ?>>
     <?php if (!$isLandingPageNav): ?>
         <!-- НАВИГАЦИЯ ДЛЯ ПК -->
         <nav class="desktop-only desktop-nav">
@@ -757,14 +773,56 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Кастомные скрипты -->
+    <?php
+    $wmConfig = ['enabled' => false];
+
+    if ($wmEnabled) {
+        if (Helper::isLoggedIn()) {
+            $wmUserId = (int)Helper::getUserId();
+            $wmUser = (isset($currentUser) && is_array($currentUser)) ? $currentUser : null;
+            $wmName = trim((string)($wmUser['full_name'] ?? ''));
+            if ($wmName !== '') {
+                if (function_exists('mb_substr') && mb_strlen($wmName, 'UTF-8') > 18) {
+                    $wmName = trim(mb_substr($wmName, 0, 18, 'UTF-8')) . '…';
+                }
+                $wmLabel = 'ID #' . $wmUserId . ' • ' . $wmName;
+            } else {
+                $wmEmail = trim((string)($wmUser['email'] ?? ''));
+                if ($wmEmail !== '' && strpos($wmEmail, '@') !== false) {
+                    $emailParts = explode('@', $wmEmail, 2);
+                    $localPart = $emailParts[0];
+                    $domainPart = $emailParts[1];
+                    $prefix = function_exists('mb_substr') ? mb_substr($localPart, 0, 2, 'UTF-8') : substr($localPart, 0, 2);
+                    $wmLabel = 'ID #' . $wmUserId . ' • ' . $prefix . '***@' . $domainPart;
+                } else {
+                    $wmLabel = 'ID #' . $wmUserId;
+                }
+            }
+        } else {
+            $wmLabel = 'aru.asia • Гость';
+        }
+
+        $wmConfig = [
+            'enabled' => true,
+            'watermark' => true,
+            'antiScreenshot' => true,
+            'label' => $wmLabel,
+            'site' => 'aru.asia',
+        ];
+    }
+    ?>
     <script>
         // Определяем BASE_URL для JavaScript
         const BASE_URL = '<?= BASE_URL ?>';
         const IS_LOGGED_IN = <?= Helper::isLoggedIn() ? 'true' : 'false' ?>;
         window.APP_TODAY = '<?= date('Y-m-d') ?>';
         window.APP_YESTERDAY = '<?= date('Y-m-d', strtotime('yesterday')) ?>';
+        window.ARU_WATERMARK = <?= json_encode($wmConfig, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
     <script src="<?= BASE_URL ?>assets/js/main.js?v=10"></script>
+    <?php if (!empty($wmConfig['enabled'])): ?>
+        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=2"></script>
+    <?php endif; ?>
     <?php if (Helper::isLoggedIn()): ?>
         <script src="<?= BASE_URL ?>assets/js/push-notifications.js"></script>
     <?php endif; ?>
