@@ -73,14 +73,21 @@
             var homeBtn = el.querySelector('.aru-shield-home-btn');
             if (homeBtn) {
                 homeBtn.setAttribute('href', HOME_URL);
-                homeBtn.addEventListener('pointerdown', function(e) {
+                var markHomeNav = function(e) {
                     e.stopPropagation();
                     isNavigatingHome = true;
-                });
+                    if (focusHideTimer) {
+                        clearTimeout(focusHideTimer);
+                        focusHideTimer = null;
+                    }
+                };
+                homeBtn.addEventListener('touchstart', markHomeNav, { passive: true });
+                homeBtn.addEventListener('pointerdown', markHomeNav);
                 homeBtn.addEventListener('click', function(e) {
                     e.preventDefault();
                     e.stopPropagation();
                     isNavigatingHome = true;
+                    hideShield(true);
                     window.location.href = HOME_URL;
                 });
             }
@@ -211,12 +218,41 @@
             }
         }, true);
 
-        // Потеря фокуса / переключение вкладки (Ножницы Windows, сторонние программы, превью задач)
+        function isNativePickerActive() {
+            var active = document.activeElement;
+            if (!active) return false;
+            if (active.tagName === 'SELECT') return true;
+            if (active.tagName === 'INPUT') {
+                var t = (active.type || '').toLowerCase();
+                if (t === 'file' || t === 'date' || t === 'time' || t === 'datetime-local') {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function scheduleFocusHide() {
+            if (focusHideTimer) {
+                clearTimeout(focusHideTimer);
+            }
+            focusHideTimer = setTimeout(function() {
+                focusHideTimer = null;
+                if (!isNavigatingHome && !document.hidden && !shieldLockedByShortcut) {
+                    hideShield();
+                }
+            }, 250);
+        }
+
+        // Потеря фокуса / переключение вкладки (ПК и мобильная версия)
         document.addEventListener('visibilitychange', function() {
             if (document.hidden) {
+                if (focusHideTimer) {
+                    clearTimeout(focusHideTimer);
+                    focusHideTimer = null;
+                }
                 showShield(0, 'Вернитесь на страницу, чтобы продолжить');
-            } else if (!shieldLockedByShortcut) {
-                hideShield();
+            } else if (!shieldLockedByShortcut && !isNavigatingHome) {
+                scheduleFocusHide();
             }
         });
 
@@ -229,37 +265,32 @@
             hideShield(true);
         });
 
-        // На десктопе скрываем экран при потере фокуса окна (защита от Ножниц/Lightshot/OBS)
-        if (!isTouchDevice) {
-            window.addEventListener('blur', function() {
-                if (focusHideTimer) {
-                    clearTimeout(focusHideTimer);
-                    focusHideTimer = null;
-                }
-                showShield(0, 'Вернитесь в окно приложения, чтобы продолжить');
-            });
+        window.addEventListener('blur', function() {
+            // На мобильных не закрываем экран при открытии нативного списка <select> или выбора файла
+            if (isTouchDevice && isNativePickerActive()) {
+                return;
+            }
+            if (focusHideTimer) {
+                clearTimeout(focusHideTimer);
+                focusHideTimer = null;
+            }
+            showShield(0, 'Вернитесь на страницу, чтобы продолжить');
+        });
 
-            window.addEventListener('focus', function() {
-                if (focusHideTimer) {
-                    clearTimeout(focusHideTimer);
-                }
-                focusHideTimer = setTimeout(function() {
-                    focusHideTimer = null;
-                    if (!isNavigatingHome && !document.hidden && !shieldLockedByShortcut) {
-                        hideShield();
-                    }
-                }, 140);
-            });
+        window.addEventListener('focus', function() {
+            if (!document.hidden && !shieldLockedByShortcut) {
+                scheduleFocusHide();
+            }
+        });
 
-            window.addEventListener('pointerdown', function(e) {
-                if (e.target && typeof e.target.closest === 'function' && e.target.closest('.aru-shield-home-btn')) {
-                    return;
-                }
-                if (!document.hidden && document.hasFocus() && !shieldLockedByShortcut) {
-                    hideShield();
-                }
-            }, { passive: true });
-        }
+        window.addEventListener('pointerdown', function(e) {
+            if (e.target && typeof e.target.closest === 'function' && e.target.closest('.aru-shield-home-btn')) {
+                return;
+            }
+            if (!document.hidden && !shieldLockedByShortcut) {
+                hideShield();
+            }
+        }, { passive: true });
 
         // Доп. страховка при попытке печати через меню браузера
         window.addEventListener('beforeprint', function() {
