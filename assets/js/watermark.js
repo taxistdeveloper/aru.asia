@@ -1,40 +1,25 @@
 /**
- * ЗАЩИТА ОТ СКРИНШОТОВ И ДИНАМИЧЕСКИЙ ВОДЯНОЙ ЗНАК (ПОЛНЫЙ САЙТ)
+ * ЗАЩИТА ОТ СКРИНШОТОВ И КОПИРОВАНИЯ (ПОЛНЫЙ САЙТ)
  *
  * Реализовано на уровне браузера / PWA:
- * 1. Динамический полупрозрачный водяной знак поверх всего экрана (ID/имя + время)
- *    с автовосстановлением при попытке скрыть или удалить через DevTools.
- * 2. Мгновенная защитная шторка (#aru-screenshot-shield) при:
+ * 1. Мгновенная защитная шторка (#aru-screenshot-shield) при:
  *    - нажатии PrintScreen, Cmd/Ctrl+P, Cmd/Ctrl+S, Ctrl/Meta+Shift+S, macOS Cmd+Shift(+3/4/5)
  *    - потере фокуса окна на ПК (Ножницы / сторонние скриншотеры) и скрытии вкладки
  *    - попытке очистки буфера обмена после PrintScreen
- * 3. Запрет контекстного меню, перетаскивания изображений и выделения текста
- *    (кроме полей ввода input / textarea / contenteditable).
- * 4. Скрытие контента при печати (@media print в style.css).
+ * 2. Запрет контекстного меню, перетаскивания изображений и выделения текста
+ *    (кроме полей ввода input / textarea / select / contenteditable).
+ * 3. Скрытие контента при печати (@media print в style.css).
  */
 (function initAruScreenProtection() {
     'use strict';
 
     var cfg = window.ARU_WATERMARK;
-    if (!cfg || !cfg.enabled) {
+    if (!cfg || !cfg.enabled || cfg.antiScreenshot === false) {
         return;
     }
 
-    var WATERMARK_ENABLED = cfg.watermark !== false;
-    var SHIELD_ENABLED = cfg.antiScreenshot !== false;
-    var BASE_LABEL = String(cfg.label || 'aru.asia').trim();
-    var SITE_LABEL = String(cfg.site || 'aru.asia').trim();
-
-    var WATERMARK_ID = 'aru-screen-watermark';
     var SHIELD_ID = 'aru-screenshot-shield';
-
-    if (BASE_LABEL.length > 28) {
-        BASE_LABEL = BASE_LABEL.slice(0, 27) + '…';
-    }
-
     var isMutating = false;
-    var currentTile = null;
-    var wmElObserver = null;
     var shieldEl = null;
     var shieldHideTimer = null;
     var shieldLockedByShortcut = false;
@@ -42,21 +27,6 @@
         ('ontouchstart' in window) ||
         (navigator.maxTouchPoints && navigator.maxTouchPoints > 0)
     );
-
-    function pad2(n) {
-        return n < 10 ? '0' + n : String(n);
-    }
-
-    function formatNow() {
-        var d = new Date();
-        return (
-            pad2(d.getDate()) + '.' +
-            pad2(d.getMonth() + 1) + '.' +
-            d.getFullYear() + ' ' +
-            pad2(d.getHours()) + ':' +
-            pad2(d.getMinutes())
-        );
-    }
 
     function isEditableTarget(el) {
         if (!el || el.nodeType !== 1) return false;
@@ -70,163 +40,6 @@
         }
         return false;
     }
-
-    function applyImportantStyles(el, styles) {
-        Object.keys(styles).forEach(function(prop) {
-            el.style.setProperty(prop, styles[prop], 'important');
-        });
-    }
-
-    // ==================== 1. ДИНАМИЧЕСКИЙ ВОДЯНОЙ ЗНАК ====================
-
-    function buildTile() {
-        var isSmallScreen = window.innerWidth < 576;
-        var width = isSmallScreen ? 210 : 270;
-        var height = isSmallScreen ? 150 : 185;
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        var canvas = document.createElement('canvas');
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-
-        var ctx = canvas.getContext('2d');
-        if (!ctx) return null;
-
-        ctx.scale(dpr, dpr);
-        ctx.translate(width / 2, height / 2);
-        ctx.rotate((-26 * Math.PI) / 180);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        var line1 = BASE_LABEL;
-        var line2 = SITE_LABEL + ' • ' + formatNow();
-
-        var primaryFont = '600 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        var secondaryFont = '500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.fillStyle = 'rgba(24, 28, 56, 0.13)';
-
-        ctx.font = primaryFont;
-        ctx.strokeText(line1, 0, -8);
-        ctx.fillText(line1, 0, -8);
-
-        ctx.font = secondaryFont;
-        ctx.strokeText(line2, 0, 9);
-        ctx.fillText(line2, 0, 9);
-
-        try {
-            return {
-                url: canvas.toDataURL('image/png'),
-                width: width,
-                height: height
-            };
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function applyWatermarkStyle(el, tile) {
-        applyImportantStyles(el, {
-            'position': 'fixed',
-            'top': '0',
-            'left': '0',
-            'right': '0',
-            'bottom': '0',
-            'width': '100%',
-            'height': '100%',
-            'pointer-events': 'none',
-            'user-select': 'none',
-            '-webkit-user-select': 'none',
-            'z-index': '99998',
-            'display': 'block',
-            'visibility': 'visible',
-            'opacity': '1',
-            'background-color': 'transparent',
-            'background-repeat': 'repeat',
-            'background-position': '0 0',
-            'background-image': 'url("' + tile.url + '")',
-            'background-size': tile.width + 'px ' + tile.height + 'px',
-            'transform': 'none',
-            'clip-path': 'none',
-            'filter': 'none'
-        });
-    }
-
-    function watchWatermarkElement(el) {
-        if (typeof MutationObserver === 'undefined' || !el) return;
-        if (wmElObserver) {
-            wmElObserver.disconnect();
-        }
-        wmElObserver = new MutationObserver(function() {
-            if (isMutating) return;
-            verifyWatermarkIntegrity();
-        });
-        wmElObserver.observe(el, {
-            attributes: true,
-            attributeFilter: ['style', 'class', 'hidden']
-        });
-    }
-
-    function ensureWatermark() {
-        if (!WATERMARK_ENABLED || !document.body) return;
-        if (!currentTile) {
-            currentTile = buildTile();
-        }
-        if (!currentTile) return;
-
-        isMutating = true;
-        try {
-            var el = document.getElementById(WATERMARK_ID);
-            var created = false;
-            if (!el) {
-                el = document.createElement('div');
-                el.id = WATERMARK_ID;
-                el.className = WATERMARK_ID;
-                el.setAttribute('aria-hidden', 'true');
-                document.body.appendChild(el);
-                created = true;
-            } else if (el.parentElement !== document.body) {
-                document.body.appendChild(el);
-                created = true;
-            }
-            applyWatermarkStyle(el, currentTile);
-            if (created || !wmElObserver) {
-                watchWatermarkElement(el);
-            }
-        } finally {
-            isMutating = false;
-        }
-    }
-
-    function verifyWatermarkIntegrity() {
-        if (!WATERMARK_ENABLED) return;
-        var el = document.getElementById(WATERMARK_ID);
-        if (!el || el.parentElement !== document.body) {
-            ensureWatermark();
-            return;
-        }
-        var cs = window.getComputedStyle(el);
-        if (
-            cs.display === 'none' ||
-            cs.visibility === 'hidden' ||
-            parseFloat(cs.opacity) < 0.8 ||
-            cs.backgroundImage === 'none' ||
-            cs.position !== 'fixed'
-        ) {
-            ensureWatermark();
-        }
-    }
-
-    function refreshWatermarkTile() {
-        if (!WATERMARK_ENABLED) return;
-        currentTile = buildTile();
-        ensureWatermark();
-    }
-
-    // ==================== 2. ЗАЩИТНАЯ ШТОРКА ОТ СКРИНШОТОВ ====================
 
     function ensureShieldElement() {
         if (!document.body) return null;
@@ -260,7 +73,6 @@
     }
 
     function showShield(autoHideMs, subtitleText) {
-        if (!SHIELD_ENABLED) return;
         var el = ensureShieldElement();
         if (!el) return;
 
@@ -309,10 +121,21 @@
         } catch (e) { /* ignore */ }
     }
 
-    function initAntiScreenshotListeners() {
-        if (!SHIELD_ENABLED) return;
+    function start() {
+        if (!document.body) return;
 
         ensureShieldElement();
+
+        if (typeof MutationObserver !== 'undefined') {
+            var bodyObserver = new MutationObserver(function() {
+                if (isMutating) return;
+                if (!document.getElementById(SHIELD_ID)) {
+                    shieldEl = null;
+                    ensureShieldElement();
+                }
+            });
+            bodyObserver.observe(document.body, { childList: true });
+        }
 
         // Перехват клавиш скриншота, печати и сохранения
         window.addEventListener('keydown', function(e) {
@@ -337,7 +160,6 @@
                     tryClearClipboard();
                     return;
                 }
-                // Заранее закрываем экран при зажатии Cmd+Shift на macOS (кроме выделения стрелками/редактирования в полях ввода)
                 if (!isEditableTarget(e.target) && (key === 'Shift' || key === 'Meta')) {
                     showShield(2000, 'Создание скриншотов на сайте запрещено');
                     return;
@@ -394,7 +216,6 @@
                 }
             });
 
-            // Если пользователь кликнул или повёл мышью по активному окну — снимаем шторку
             window.addEventListener('pointerdown', function() {
                 if (!document.hidden && document.hasFocus() && !shieldLockedByShortcut) {
                     hideShield();
@@ -410,8 +231,7 @@
             hideShield(true);
         });
 
-        // ==================== 3. ЗАПРЕТ ПРАВОГО КЛИКА И ПЕРЕТАСКИВАНИЯ ====================
-
+        // Запрет правого клика, перетаскивания и копирования текста (кроме полей ввода)
         document.addEventListener('contextmenu', function(e) {
             if (isEditableTarget(e.target)) return;
             e.preventDefault();
@@ -423,7 +243,6 @@
         }, true);
 
         document.addEventListener('copy', function(e) {
-            // Разрешаем копирование из полей ввода и программное копирование (например, реферальная ссылка)
             if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
                 return;
             }
@@ -432,44 +251,6 @@
                 e.preventDefault();
             }
         }, true);
-    }
-
-    // ==================== ЗАПУСК ====================
-
-    function start() {
-        if (!document.body) return;
-
-        if (WATERMARK_ENABLED) {
-            currentTile = buildTile();
-            ensureWatermark();
-
-            if (typeof MutationObserver !== 'undefined') {
-                var bodyObserver = new MutationObserver(function() {
-                    if (isMutating) return;
-                    if (!document.getElementById(WATERMARK_ID)) {
-                        ensureWatermark();
-                    }
-                    if (SHIELD_ENABLED && !document.getElementById(SHIELD_ID)) {
-                        shieldEl = null;
-                        ensureShieldElement();
-                    }
-                });
-                bodyObserver.observe(document.body, { childList: true });
-            }
-
-            setInterval(verifyWatermarkIntegrity, 3000);
-            setInterval(refreshWatermarkTile, 60000);
-
-            var resizeTimer = null;
-            window.addEventListener('resize', function() {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(refreshWatermarkTile, 250);
-            });
-        }
-
-        if (SHIELD_ENABLED) {
-            initAntiScreenshotListeners();
-        }
     }
 
     if (document.readyState === 'loading') {

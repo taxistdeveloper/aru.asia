@@ -584,7 +584,7 @@ img {
     }
 }
 
-/* Защита от скриншотов, копирования и динамический водяной знак (полный сайт) */
+/* Защита от скриншотов и копирования (полный сайт) */
 body.aru-protected {
     -webkit-user-select: none;
     user-select: none;
@@ -604,14 +604,6 @@ body.aru-protected .allow-select {
     -webkit-user-select: text !important;
     user-select: text !important;
     -webkit-touch-callout: default !important;
-}
-
-.aru-screen-watermark {
-    pointer-events: none !important;
-    user-select: none !important;
-    -webkit-user-select: none !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
 }
 
 /* Защитная шторка при попытке скриншота / потере фокуса */

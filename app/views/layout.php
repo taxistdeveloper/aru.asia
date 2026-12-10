@@ -67,7 +67,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Кастомные стили -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=2">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=3">
 
     <style>
         /* Дополнительные стили для адаптивности */
@@ -774,42 +774,9 @@ $bodyClassAttr = !empty($resolvedBodyClasses)
 
     <!-- Кастомные скрипты -->
     <?php
-    $wmConfig = ['enabled' => false];
-
-    if ($wmEnabled) {
-        if (Helper::isLoggedIn()) {
-            $wmUserId = (int)Helper::getUserId();
-            $wmUser = (isset($currentUser) && is_array($currentUser)) ? $currentUser : null;
-            $wmName = trim((string)($wmUser['full_name'] ?? ''));
-            if ($wmName !== '') {
-                if (function_exists('mb_substr') && mb_strlen($wmName, 'UTF-8') > 18) {
-                    $wmName = trim(mb_substr($wmName, 0, 18, 'UTF-8')) . '…';
-                }
-                $wmLabel = 'ID #' . $wmUserId . ' • ' . $wmName;
-            } else {
-                $wmEmail = trim((string)($wmUser['email'] ?? ''));
-                if ($wmEmail !== '' && strpos($wmEmail, '@') !== false) {
-                    $emailParts = explode('@', $wmEmail, 2);
-                    $localPart = $emailParts[0];
-                    $domainPart = $emailParts[1];
-                    $prefix = function_exists('mb_substr') ? mb_substr($localPart, 0, 2, 'UTF-8') : substr($localPart, 0, 2);
-                    $wmLabel = 'ID #' . $wmUserId . ' • ' . $prefix . '***@' . $domainPart;
-                } else {
-                    $wmLabel = 'ID #' . $wmUserId;
-                }
-            }
-        } else {
-            $wmLabel = 'aru.asia • Гость';
-        }
-
-        $wmConfig = [
-            'enabled' => true,
-            'watermark' => true,
-            'antiScreenshot' => true,
-            'label' => $wmLabel,
-            'site' => 'aru.asia',
-        ];
-    }
+    $wmConfig = $wmEnabled
+        ? ['enabled' => true, 'antiScreenshot' => true]
+        : ['enabled' => false];
     ?>
     <script>
         // Определяем BASE_URL для JavaScript
@@ -821,7 +788,7 @@ $bodyClassAttr = !empty($resolvedBodyClasses)
     </script>
     <script src="<?= BASE_URL ?>assets/js/main.js?v=10"></script>
     <?php if (!empty($wmConfig['enabled'])): ?>
-        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=2"></script>
+        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=3"></script>
     <?php endif; ?>
     <?php if (Helper::isLoggedIn()): ?>
         <script src="<?= BASE_URL ?>assets/js/push-notifications.js"></script>
