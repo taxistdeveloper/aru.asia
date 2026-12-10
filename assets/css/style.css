@@ -661,6 +661,34 @@ html.aru-screen-blocked body.aru-protected > :not(#aru-screenshot-shield) {
     color: rgba(255, 255, 255, 0.78);
 }
 
+#aru-screenshot-shield .aru-shield-home-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 10px 24px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #ffffff !important;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    box-shadow: 0 6px 18px rgba(102, 126, 234, 0.4);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+    cursor: pointer;
+}
+
+#aru-screenshot-shield .aru-shield-home-btn:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+    color: #ffffff !important;
+}
+
+#aru-screenshot-shield .aru-shield-home-btn:active {
+    transform: translateY(0);
+}
+
 /* Полное скрытие контента при печати / сохранении в PDF */
 @media print {
     body.aru-protected > * {

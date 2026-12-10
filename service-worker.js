@@ -4,7 +4,7 @@
  * Обрабатывает push-уведомления в фоновом режиме
  */
 
-const CACHE_NAME = 'aru-app-v14'; // v14: защита от скриншотов без водяного знака
+const CACHE_NAME = 'aru-app-v15'; // v15: кнопка «Главная» на экране защиты от скриншотов
 // Папка приложения = каталог, в котором лежит service-worker.js (например /aru-app/)
 const SW_SCRIPT = self.location.pathname || '/';
 const BASE_PATH = SW_SCRIPT.replace(/[^/]+$/, '');

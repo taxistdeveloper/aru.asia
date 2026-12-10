@@ -67,7 +67,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Кастомные стили -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=3">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=4">
 
     <style>
         /* Дополнительные стили для адаптивности */
@@ -774,8 +774,13 @@ $bodyClassAttr = !empty($resolvedBodyClasses)
 
     <!-- Кастомные скрипты -->
     <?php
+    $wmHomeUrl = BASE_URL;
+    if (Helper::isLoggedIn()) {
+        $wmIsMarried = isset($currentUser) && is_array($currentUser) && (($currentUser['marital_status'] ?? '') === 'married');
+        $wmHomeUrl = BASE_URL . ($wmIsMarried ? 'events' : 'platform');
+    }
     $wmConfig = $wmEnabled
-        ? ['enabled' => true, 'antiScreenshot' => true]
+        ? ['enabled' => true, 'antiScreenshot' => true, 'homeUrl' => $wmHomeUrl]
         : ['enabled' => false];
     ?>
     <script>
@@ -788,7 +793,7 @@ $bodyClassAttr = !empty($resolvedBodyClasses)
     </script>
     <script src="<?= BASE_URL ?>assets/js/main.js?v=10"></script>
     <?php if (!empty($wmConfig['enabled'])): ?>
-        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=3"></script>
+        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=4"></script>
     <?php endif; ?>
     <?php if (Helper::isLoggedIn()): ?>
         <script src="<?= BASE_URL ?>assets/js/push-notifications.js"></script>

@@ -19,10 +19,13 @@
     }
 
     var SHIELD_ID = 'aru-screenshot-shield';
+    var HOME_URL = String(cfg.homeUrl || (typeof BASE_URL !== 'undefined' ? BASE_URL : '/'));
     var isMutating = false;
     var shieldEl = null;
     var shieldHideTimer = null;
+    var focusHideTimer = null;
     var shieldLockedByShortcut = false;
+    var isNavigatingHome = false;
     var isTouchDevice = (
         ('ontouchstart' in window) ||
         (navigator.maxTouchPoints && navigator.maxTouchPoints > 0)
@@ -63,7 +66,24 @@
                     '<div class="aru-shield-icon"><i class="bi bi-shield-lock-fill"></i></div>' +
                     '<div class="aru-shield-title">Скриншоты и запись экрана запрещены</div>' +
                     '<div class="aru-shield-subtitle">Вернитесь на страницу, чтобы продолжить</div>' +
+                    '<a class="aru-shield-home-btn" href="#">' +
+                        '<i class="bi bi-house-door"></i> Главная' +
+                    '</a>' +
                 '</div>';
+            var homeBtn = el.querySelector('.aru-shield-home-btn');
+            if (homeBtn) {
+                homeBtn.setAttribute('href', HOME_URL);
+                homeBtn.addEventListener('pointerdown', function(e) {
+                    e.stopPropagation();
+                    isNavigatingHome = true;
+                });
+                homeBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    isNavigatingHome = true;
+                    window.location.href = HOME_URL;
+                });
+            }
             document.body.appendChild(el);
             shieldEl = el;
         } finally {
@@ -204,19 +224,37 @@
             showShield(0, 'Вернитесь на страницу, чтобы продолжить');
         });
 
+        window.addEventListener('pageshow', function() {
+            isNavigatingHome = false;
+            hideShield(true);
+        });
+
         // На десктопе скрываем экран при потере фокуса окна (защита от Ножниц/Lightshot/OBS)
         if (!isTouchDevice) {
             window.addEventListener('blur', function() {
+                if (focusHideTimer) {
+                    clearTimeout(focusHideTimer);
+                    focusHideTimer = null;
+                }
                 showShield(0, 'Вернитесь в окно приложения, чтобы продолжить');
             });
 
             window.addEventListener('focus', function() {
-                if (!document.hidden && !shieldLockedByShortcut) {
-                    hideShield();
+                if (focusHideTimer) {
+                    clearTimeout(focusHideTimer);
                 }
+                focusHideTimer = setTimeout(function() {
+                    focusHideTimer = null;
+                    if (!isNavigatingHome && !document.hidden && !shieldLockedByShortcut) {
+                        hideShield();
+                    }
+                }, 140);
             });
 
-            window.addEventListener('pointerdown', function() {
+            window.addEventListener('pointerdown', function(e) {
+                if (e.target && typeof e.target.closest === 'function' && e.target.closest('.aru-shield-home-btn')) {
+                    return;
+                }
                 if (!document.hidden && document.hasFocus() && !shieldLockedByShortcut) {
                     hideShield();
                 }
