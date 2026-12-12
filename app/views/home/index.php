@@ -119,6 +119,13 @@ ob_start();
             color: #9ca3af;
         }
 
+        /* На мобильных статус «был … назад» скрыт */
+        @media (max-width: 767px) {
+            .user-card-last-seen {
+                display: none;
+            }
+        }
+
         .user-card:nth-child(1) { animation-delay: 0.05s; }
         .user-card:nth-child(2) { animation-delay: 0.1s; }
         .user-card:nth-child(3) { animation-delay: 0.15s; }

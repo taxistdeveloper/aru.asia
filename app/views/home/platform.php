@@ -1454,6 +1454,13 @@ ob_start();
             line-height: 1.2;
         }
 
+        /* На мобильных статус «был … назад» скрыт */
+        @media (max-width: 767px) {
+            .user-card-last-seen {
+                display: none;
+            }
+        }
+
         .user-card:nth-child(1) {
             animation-delay: 0.05s;
         }

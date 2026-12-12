@@ -587,6 +587,13 @@ $canonical = $seo['canonical'] ?? BASE_URL;
         margin-top: 4px;
     }
 
+    /* На мобильных статус «был … назад» скрыт */
+    @media (max-width: 767px) {
+        .landing-user-card-last-seen {
+            display: none;
+        }
+    }
+
     .landing-user-card-img {
         position: absolute;
         inset: 0;
