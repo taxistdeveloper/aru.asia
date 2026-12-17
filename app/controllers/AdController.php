@@ -181,7 +181,7 @@ class AdController
             }
         }
 
-        if (empty($clickUrl) || !filter_var($clickUrl, FILTER_VALIDATE_URL)) {
+        if ($clickUrl !== '' && !filter_var($clickUrl, FILTER_VALIDATE_URL)) {
             $errors[] = 'Укажите корректный URL для перехода';
         }
 

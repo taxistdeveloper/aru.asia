@@ -1008,15 +1008,14 @@ ob_start();
                         <?php endif; ?>
                     </div>
                     <div class="mb-3">
-                        <label for="click_url" class="form-label">URL для перехода *</label>
+                        <label for="click_url" class="form-label">URL для перехода</label>
                         <input type="url"
                             class="form-control"
                             id="click_url"
                             name="click_url"
                             value="<?= isset($old['click_url']) ? Helper::escape($old['click_url']) : '' ?>"
-                            required
                             placeholder="example.com (https:// добавится автоматически)">
-                        <div class="form-text">Ссылка, на которую будет переходить пользователь при клике на рекламу.</div>
+                        <div class="form-text">Ссылка, на которую будет переходить пользователь при клике на рекламу. Если не указать, баннер будет без ссылки.</div>
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -2370,7 +2369,7 @@ ob_start();
                 link.href = '#';
                 link.removeAttribute('target');
                 link.rel = 'noopener noreferrer';
-                link.title = 'Сначала укажите URL для перехода выше';
+                link.title = 'Ссылка для перехода не указана';
                 link.classList.remove('ad-live-demo-link-ready');
             }
         }
