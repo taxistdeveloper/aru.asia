@@ -286,6 +286,15 @@ class PaymentService
             }
         }
 
+        // Вознаграждение партнёру, который пригласил организатора. За рекламу начисляет activateApplication().
+        if ($eventPublished) {
+            try {
+                PartnerReferral::creditFromEvent((int)$payment['event_id'], (float)$payment['amount']);
+            } catch (Throwable $e) {
+                error_log("PaymentService: начисление за мероприятие #{$payment['event_id']}: " . $e->getMessage());
+            }
+        }
+
         // Экземпляр 3 — архив (файл в папке ГГГГ/ММ-Месяц)
         $html = self::renderReceiptHtml($payment);
         $relPath = self::archiveRelativePath($payment);

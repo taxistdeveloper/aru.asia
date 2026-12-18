@@ -19,6 +19,7 @@ class PartnerEarning
         $partnerUserId = (int)($data['partner_user_id'] ?? 0);
         $amount = (float)($data['amount'] ?? 0);
         $adId = !empty($data['ad_id']) ? (int)$data['ad_id'] : null;
+        $eventId = !empty($data['event_id']) ? (int)$data['event_id'] : null;
 
         if ($partnerUserId <= 0 || $amount == 0.0) {
             return null;
@@ -33,9 +34,9 @@ class PartnerEarning
 
         $stmt = $this->db->prepare(
             "INSERT INTO partner_earnings
-             (partner_user_id, company_id, ad_id, amount, currency, description, created_by_admin_id, created_at)
+             (partner_user_id, company_id, ad_id, event_id, amount, currency, description, created_by_admin_id, created_at)
              VALUES
-             (:partner_user_id, :company_id, :ad_id, :amount, :currency, :description, :created_by_admin_id, NOW())"
+             (:partner_user_id, :company_id, :ad_id, :event_id, :amount, :currency, :description, :created_by_admin_id, NOW())"
         );
 
         try {
@@ -43,6 +44,7 @@ class PartnerEarning
                 ':partner_user_id' => $partnerUserId,
                 ':company_id' => !empty($data['company_id']) ? (int)$data['company_id'] : null,
                 ':ad_id' => $adId,
+                ':event_id' => $eventId,
                 ':amount' => $amount,
                 ':currency' => $data['currency'] ?? 'KZT',
                 ':description' => trim((string)($data['description'] ?? '')) ?: null,
@@ -57,6 +59,13 @@ class PartnerEarning
         }
 
         return $ok ? (int)$this->db->lastInsertId() : null;
+    }
+
+    public function findByEventId(int $eventId): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM partner_earnings WHERE event_id = ?');
+        $stmt->execute([$eventId]);
+        return $stmt->fetch() ?: null;
     }
 
     public function findByAdId(int $adId)
@@ -87,7 +96,7 @@ class PartnerEarning
 
     /**
      * Все начисления партнёра с пользователем, за которого начислено
-     * (по email рекламодателя, иначе — по email контакта компании).
+     * (организатор мероприятия, рекламодатель по email, иначе — по email контакта компании).
      */
     public function getByPartnerWithPeople(int $partnerUserId): array
     {
@@ -105,12 +114,13 @@ class PartnerEarning
              FROM partner_earnings e
              LEFT JOIN partner_companies c ON c.id = e.company_id
              LEFT JOIN ads a ON a.id = e.ad_id
-             LEFT JOIN users u ON u.id = (
+             LEFT JOIN events ev ON ev.id = e.event_id
+             LEFT JOIN users u ON u.id = COALESCE(ev.user_id, (
                     SELECT u2.id FROM users u2
                     WHERE u2.deleted_at IS NULL
                       AND LOWER(TRIM(u2.email)) = LOWER(TRIM(COALESCE(NULLIF(TRIM(a.advertiser_email), ''), c.contact_email)))
                     ORDER BY u2.id ASC LIMIT 1
-             )
+             ))
              WHERE e.partner_user_id = :uid
              ORDER BY e.created_at DESC"
         );

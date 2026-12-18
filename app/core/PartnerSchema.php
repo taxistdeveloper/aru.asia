@@ -67,6 +67,13 @@ class PartnerSchema
                 }
             }
 
+            // Начисление за мероприятие: не больше одного на мероприятие
+            if (!self::columnExists($db, 'partner_earnings', 'event_id')) {
+                $db->exec("ALTER TABLE partner_earnings
+                    ADD COLUMN event_id INT UNSIGNED NULL DEFAULT NULL AFTER ad_id,
+                    ADD UNIQUE KEY uk_partner_earnings_event_id (event_id)");
+            }
+
             if (!self::tableExists($db, 'partner_payouts')) {
                 $db->exec("
                     CREATE TABLE partner_payouts (

@@ -251,7 +251,7 @@ class AdController
             return;
         }
 
-        // Сумма оплаты по тарифу (для автокомиссии партнёру 50%)
+        // Сумма оплаты по тарифу (для автоначисления партнёру)
         $tariffPeriod = trim((string)($_POST['tariff_period'] ?? ''));
         if (!in_array($tariffPeriod, ['1', '3', '6'], true)) {
             $tariffPeriod = PartnerReferral::periodFromDates($startDate, $endDate);

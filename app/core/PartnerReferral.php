@@ -2,13 +2,14 @@
 
 /**
  * Партнёрская реферальная программа:
- * ссылка → cookie → привязка при регистрации → 50% от оплаты рекламы навсегда.
+ * ссылка → cookie → привязка при регистрации → вознаграждение с каждой оплаты рекламы и мероприятий навсегда.
  */
 
 class PartnerReferral
 {
     public const COOKIE = 'partner_ref';
-    public const COMMISSION_RATE = 0.50;
+    /** Доля партнёра от оплаты: 600 ₸ с рекламы за 2 000 ₸, 150 ₸ с мероприятия за 500 ₸. */
+    public const COMMISSION_RATE = 0.30;
     public const COOKIE_DAYS = 90;
 
     /**
@@ -236,40 +237,74 @@ class PartnerReferral
         return null;
     }
 
+    /** Ставка для текстов и описаний, например «30%». */
+    public static function rateLabel(): string
+    {
+        return round(self::COMMISSION_RATE * 100) . '%';
+    }
+
     /**
-     * Автоначисление 50% от оплаты рекламы. Идемпотентно по ad_id.
+     * Автоначисление с оплаты рекламы. Идемпотентно по ad_id.
      *
      * @return array{ok:bool,amount?:float,error?:string}
      */
     public static function creditFromAd(array $ad): array
     {
         $adId = (int)($ad['id'] ?? 0);
-        $paid = (float)($ad['paid_amount'] ?? 0);
-
         if ($adId <= 0) {
             return ['ok' => false, 'error' => 'no_ad'];
         }
+        if ((new PartnerEarning())->findByAdId($adId)) {
+            return ['ok' => false, 'error' => 'already_credited'];
+        }
+        return self::credit(
+            ['ad_id' => $adId],
+            (float)($ad['paid_amount'] ?? 0),
+            (string)($ad['advertiser_email'] ?? ''),
+            $ad['advertiser_name'] ?? null,
+            'рекламы #' . $adId
+        );
+    }
+
+    /**
+     * Автоначисление с оплаты мероприятия. Идемпотентно по event_id.
+     *
+     * @return array{ok:bool,amount?:float,error?:string}
+     */
+    public static function creditFromEvent(int $eventId, float $paid): array
+    {
+        $event = (new Event())->findById($eventId);
+        $organizer = $event ? (new User())->findById((int)$event['user_id']) : null;
+        if (!$organizer) {
+            return ['ok' => false, 'error' => 'no_event'];
+        }
+        if ((new PartnerEarning())->findByEventId($eventId)) {
+            return ['ok' => false, 'error' => 'already_credited'];
+        }
+        return self::credit(
+            ['event_id' => $eventId],
+            $paid,
+            (string)($organizer['email'] ?? ''),
+            $organizer['full_name'] ?? null,
+            'мероприятия #' . $eventId
+        );
+    }
+
+    /** Общее начисление: $source — ['ad_id' => …] или ['event_id' => …], $payerEmail — кто оплатил. */
+    private static function credit(array $source, float $paid, string $payerEmail, ?string $payerName, string $what): array
+    {
         if ($paid <= 0) {
             return ['ok' => false, 'error' => 'no_amount'];
         }
 
-        $earningModel = new PartnerEarning();
-        if ($earningModel->findByAdId($adId)) {
-            return ['ok' => false, 'error' => 'already_credited'];
-        }
-
-        $partner = self::findPartnerForAdvertiser(
-            (string)($ad['advertiser_email'] ?? ''),
-            $ad['advertiser_name'] ?? null
-        );
-
+        $partner = self::findPartnerForAdvertiser($payerEmail, $payerName);
         if (!$partner) {
             return ['ok' => false, 'error' => 'no_partner'];
         }
 
         // Нельзя начислить самому себе
-        $advertiserUser = (new User())->findByEmail((string)($ad['advertiser_email'] ?? ''));
-        if ($advertiserUser && (int)$advertiserUser['id'] === (int)$partner['partner_user_id']) {
+        $payer = (new User())->findByEmail($payerEmail);
+        if ($payer && (int)$payer['id'] === (int)$partner['partner_user_id']) {
             return ['ok' => false, 'error' => 'self'];
         }
 
@@ -279,30 +314,26 @@ class PartnerReferral
         }
 
         // Обновим имя компании, если было заглушкой
-        if (!empty($partner['company_id']) && !empty($ad['advertiser_name'])) {
-            (new PartnerCompany())->updateNameIfEmpty((int)$partner['company_id'], (string)$ad['advertiser_name']);
+        if (!empty($partner['company_id']) && !empty($payerName)) {
+            (new PartnerCompany())->updateNameIfEmpty((int)$partner['company_id'], $payerName);
         }
 
-        $id = $earningModel->create([
+        $id = (new PartnerEarning())->create($source + [
             'partner_user_id' => $partner['partner_user_id'],
             'company_id' => $partner['company_id'],
-            'ad_id' => $adId,
             'amount' => $commission,
-            'description' => '50% от оплаты рекламы #' . $adId
-                . ' (' . Partner::formatMoney($paid) . ')',
+            'description' => self::rateLabel() . ' от оплаты ' . $what . ' (' . Partner::formatMoney($paid) . ')',
         ]);
-
         if (!$id) {
             return ['ok' => false, 'error' => 'insert_failed'];
         }
 
         ActivityLogger::info(
             'partner.auto_commission',
-            'Автоначисление 50% за рекламу',
+            'Автоначисление партнёру с оплаты ' . $what,
             'partner_earning',
             $id,
-            [
-                'ad_id' => $adId,
+            $source + [
                 'paid_amount' => $paid,
                 'commission' => $commission,
                 'partner_user_id' => $partner['partner_user_id'],

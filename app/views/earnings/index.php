@@ -14,7 +14,7 @@ $reserved = (float)($balance['reserved'] ?? 0) - (float)($balance['paid'] ?? 0);
         <section class="earn-panel">
             <h2 class="earn-panel-title">Стать партнёром</h2>
             <p class="text-muted mb-3">
-                Своя ссылка для предпринимателей. С оплаты их рекламы вам начисляется 50%.
+                Своя ссылка для предпринимателей. С каждой оплаты их рекламы и мероприятий вам начисляется <?= PartnerReferral::rateLabel() ?>.
             </p>
             <form method="POST" action="<?= BASE_URL ?>profile/earnings/become">
                 <button type="submit" class="btn btn-success">

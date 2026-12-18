@@ -79,7 +79,7 @@ $pendingPayouts = $pendingPayouts ?? [];
         </div>
         <div class="col-6 col-md-3">
             <div class="border rounded p-3 h-100">
-                <div class="small text-muted">Реклама ждёт 50%</div>
+                <div class="small text-muted">Реклама ждёт начисления</div>
                 <div class="fs-5 fw-semibold"><?= (int)($totals['waiting_ads'] ?? 0) ?></div>
             </div>
         </div>
@@ -210,7 +210,7 @@ $pendingPayouts = $pendingPayouts ?? [];
     </div>
 
     <div class="card mb-4">
-        <div class="card-header"><strong>Реклама и 50%</strong></div>
+        <div class="card-header"><strong>Реклама и вознаграждение <?= PartnerReferral::rateLabel() ?></strong></div>
         <div class="card-body p-0">
             <?php if (empty($financeAds)): ?>
                 <div class="p-3 text-muted">Заявок на рекламу пока нет.</div>
@@ -221,7 +221,7 @@ $pendingPayouts = $pendingPayouts ?? [];
                             <tr>
                                 <th>Кто даёт рекламу</th>
                                 <th>Оплата</th>
-                                <th>Кому 50%</th>
+                                <th>Кому</th>
                                 <th>Начисление</th>
                             </tr>
                         </thead>
@@ -251,7 +251,7 @@ $pendingPayouts = $pendingPayouts ?? [];
                                         <?php elseif ($state === 'waiting'): ?>
                                             <form method="POST" action="<?= BASE_URL ?>admin/partners/credit-ad" class="d-inline">
                                                 <input type="hidden" name="ad_id" value="<?= (int)$ad['id'] ?>">
-                                                <button type="submit" class="btn btn-sm btn-warning">Начислить 50%</button>
+                                                <button type="submit" class="btn btn-sm btn-warning">Начислить <?= Helper::escape(Partner::formatMoney((float)$ad['expected_commission'])) ?></button>
                                             </form>
                                         <?php elseif ($state === 'no_partner'): ?>
                                             <span class="badge bg-secondary">Нет партнёра</span>
