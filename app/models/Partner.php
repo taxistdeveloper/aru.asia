@@ -25,7 +25,7 @@ class Partner
     /**
      * Баланс партнёра:
      * earned — всего начислено
-     * paid — выплачено (approved+paid)
+     * paid — выплачено (paid)
      * reserved — заявки на вывод в работе (pending+approved+paid)
      * available — можно вывести сейчас
      * remaining — осталось выплатить (earned - paid)
@@ -93,7 +93,7 @@ class Partner
             LEFT JOIN (
                 SELECT partner_user_id, SUM(amount) AS paid
                 FROM partner_payouts
-                WHERE status IN ('approved','paid')
+                WHERE status = 'paid'
                 GROUP BY partner_user_id
             ) pp ON pp.partner_user_id = u.id
             LEFT JOIN (
@@ -147,10 +147,10 @@ class Partner
     {
         $earned = (float)$this->db->query('SELECT COALESCE(SUM(amount), 0) FROM partner_earnings')->fetchColumn();
         $paid = (float)$this->db->query(
-            "SELECT COALESCE(SUM(amount), 0) FROM partner_payouts WHERE status IN ('approved','paid')"
+            "SELECT COALESCE(SUM(amount), 0) FROM partner_payouts WHERE status = 'paid'"
         )->fetchColumn();
         $pending = (float)$this->db->query(
-            "SELECT COALESCE(SUM(amount), 0) FROM partner_payouts WHERE status = 'pending'"
+            "SELECT COALESCE(SUM(amount), 0) FROM partner_payouts WHERE status IN ('pending','approved')"
         )->fetchColumn();
 
         $adsStmt = $this->db->prepare(

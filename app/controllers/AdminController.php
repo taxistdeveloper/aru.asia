@@ -1562,6 +1562,7 @@ class AdminController
         $partnerUserId = (int)($_POST['partner_user_id'] ?? 0);
         $status = (string)($_POST['status'] ?? '');
         $adminNote = trim((string)($_POST['admin_note'] ?? ''));
+        $bankReference = mb_substr(trim((string)($_POST['bank_reference'] ?? '')), 0, 64);
         $redirect = 'admin/partners/view?id=' . $partnerUserId;
 
         $payout = $payoutId ? $this->partnerPayoutModel->findById($payoutId) : null;
@@ -1577,18 +1578,34 @@ class AdminController
             return;
         }
 
-        if ($this->partnerPayoutModel->updateStatus($payoutId, $status, Helper::getAdminId(), $adminNote ?: null)) {
+        if ($status === 'paid' && $bankReference === '') {
+            $_SESSION['error_message'] = 'Укажите номер банковского перевода';
+            Helper::redirect($redirect);
+            return;
+        }
+
+        if ($this->partnerPayoutModel->transition(
+            $payoutId,
+            $status,
+            Helper::getAdminId(),
+            $adminNote !== '' ? $adminNote : null,
+            $status === 'paid' ? $bankReference : null
+        )) {
             ActivityLogger::info(
                 'admin.partner_payout',
                 'Выплата партнёру обработана',
                 'partner_payout',
                 $payoutId,
-                ['status' => $status, 'amount' => $payout['amount']],
+                ['status' => $status, 'amount' => $payout['amount'], 'bank_reference' => $status === 'paid' ? $bankReference : null],
                 $partnerUserId
             );
-            $_SESSION['success_message'] = $status === 'rejected' ? 'Заявка отклонена' : 'Выплата отмечена';
+            $_SESSION['success_message'] = [
+                'approved' => 'Заявка принята. Сделайте перевод и укажите его номер',
+                'paid' => 'Выплата отмечена',
+                'rejected' => 'Заявка отклонена',
+            ][$status];
         } else {
-            $_SESSION['error_message'] = 'Ошибка обработки выплаты';
+            $_SESSION['error_message'] = 'Заявка уже обработана или этот шаг сейчас недоступен';
         }
 
         Helper::redirect($redirect);

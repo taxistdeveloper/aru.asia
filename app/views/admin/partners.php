@@ -109,7 +109,10 @@ $pendingPayouts = $pendingPayouts ?? [];
                                         <?= Helper::escape($p['partner_name'] ?: $p['partner_email']) ?>
                                         <div class="small text-muted">#<?= (int)$p['partner_user_id'] ?></div>
                                     </td>
-                                    <td class="fw-semibold"><?= Helper::escape(Partner::formatMoney((float)$p['amount'])) ?></td>
+                                    <td class="fw-semibold">
+                                        <?= Helper::escape(Partner::formatMoney((float)$p['amount'])) ?>
+                                        <div><span class="badge <?= Partner::statusBadgeClass($p['status']) ?>"><?= Helper::escape(Partner::statusLabel($p['status'])) ?></span></div>
+                                    </td>
                                     <td><small><?= nl2br(Helper::escape($p['payment_details'])) ?></small></td>
                                     <td><small><?= Helper::escape(date('d.m.Y H:i', strtotime($p['created_at']))) ?></small></td>
                                     <td class="text-nowrap">

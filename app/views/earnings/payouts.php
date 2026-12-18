@@ -37,7 +37,12 @@ $earnAction = [
                                 </span>
                             </td>
                             <td><small><?= nl2br(Helper::escape($p['payment_details'])) ?></small></td>
-                            <td><small class="text-muted"><?= Helper::escape($p['admin_note'] ?? '—') ?></small></td>
+                            <td>
+                                <small class="text-muted"><?= Helper::escape($p['admin_note'] ?? '—') ?></small>
+                                <?php if (!empty($p['bank_reference'])): ?>
+                                    <div class="small text-muted">Перевод № <?= Helper::escape($p['bank_reference']) ?></div>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

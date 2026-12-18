@@ -86,6 +86,10 @@ class PartnerSchema
                 ");
             }
 
+            if (!self::columnExists($db, 'partner_payouts', 'bank_reference')) {
+                $db->exec("ALTER TABLE partner_payouts ADD COLUMN bank_reference VARCHAR(64) NULL DEFAULT NULL AFTER admin_note");
+            }
+
             if (!self::columnExists($db, 'users', 'referred_by_partner_user_id')) {
                 $db->exec("ALTER TABLE users ADD COLUMN referred_by_partner_user_id INT UNSIGNED NULL DEFAULT NULL");
                 try {

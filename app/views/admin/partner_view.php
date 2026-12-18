@@ -239,17 +239,27 @@ $payouts = $cabinet['payouts'] ?? [];
                                             <?php if (!empty($p['admin_note'])): ?>
                                                 <div class="small text-muted"><?= Helper::escape($p['admin_note']) ?></div>
                                             <?php endif; ?>
+                                            <?php if (!empty($p['bank_reference'])): ?>
+                                                <div class="small text-muted">Перевод № <?= Helper::escape($p['bank_reference']) ?></div>
+                                            <?php endif; ?>
                                         </td>
                                         <td><small><?= nl2br(Helper::escape($p['payment_details'])) ?></small></td>
                                         <td>
-                                            <?php if ($p['status'] === 'pending'): ?>
+                                            <?php if (in_array($p['status'], ['pending', 'approved'], true)): ?>
                                                 <form method="POST" action="<?= BASE_URL ?>admin/partners/process-payout" class="d-flex flex-column gap-1">
                                                     <input type="hidden" name="payout_id" value="<?= (int)$p['id'] ?>">
                                                     <input type="hidden" name="partner_user_id" value="<?= (int)$user['id'] ?>">
                                                     <input type="text" name="admin_note" class="form-control form-control-sm" placeholder="Комментарий">
+                                                    <?php if ($p['status'] === 'approved'): ?>
+                                                        <input type="text" name="bank_reference" class="form-control form-control-sm" maxlength="64" required placeholder="Номер перевода в банке">
+                                                    <?php endif; ?>
                                                     <div class="btn-group">
-                                                        <button type="submit" name="status" value="paid" class="btn btn-sm btn-success">Выплатить</button>
-                                                        <button type="submit" name="status" value="rejected" class="btn btn-sm btn-outline-danger">Отклонить</button>
+                                                        <?php if ($p['status'] === 'pending'): ?>
+                                                            <button type="submit" name="status" value="approved" class="btn btn-sm btn-primary">Принять</button>
+                                                        <?php else: ?>
+                                                            <button type="submit" name="status" value="paid" class="btn btn-sm btn-success">Деньги отправлены</button>
+                                                        <?php endif; ?>
+                                                        <button type="submit" name="status" value="rejected" class="btn btn-sm btn-outline-danger" formnovalidate>Отклонить</button>
                                                     </div>
                                                 </form>
                                             <?php else: ?>

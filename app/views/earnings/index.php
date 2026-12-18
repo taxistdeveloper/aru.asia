@@ -4,7 +4,7 @@ $balance = $balance ?? ['available' => 0, 'earned' => 0, 'paid' => 0, 'reserved'
 $companiesCount = (int)($companiesCount ?? 0);
 $isPartner = !empty($isPartner);
 $partnerLink = $partnerLink ?? null;
-$reserved = (float)($balance['reserved'] ?? 0);
+$reserved = (float)($balance['reserved'] ?? 0) - (float)($balance['paid'] ?? 0);
 ?>
 
 <div class="container mt-4 mb-5">

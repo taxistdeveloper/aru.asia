@@ -316,43 +316,23 @@ class EarningsController
     public function withdraw()
     {
         $userId = $this->requireUser();
-        $balance = $this->partnerModel->getBalance($userId);
+        $old = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $amount = (float)str_replace([' ', ','], ['', '.'], (string)($_POST['amount'] ?? '0'));
-            $paymentDetails = trim((string)($_POST['payment_details'] ?? ''));
+            $old = [
+                'amount' => (string)($_POST['amount'] ?? ''),
+                'recipient_name' => (string)($_POST['recipient_name'] ?? ''),
+                'iban' => (string)($_POST['iban'] ?? ''),
+            ];
+            $result = $this->payoutModel->request($userId, $amount, $old['recipient_name'], $old['iban']);
 
-            if ($amount <= 0) {
-                $_SESSION['error_message'] = 'Укажите сумму вывода';
-                Helper::redirect('profile/earnings/withdraw');
-                return;
-            }
-
-            if ($amount > $balance['available']) {
-                $_SESSION['error_message'] = 'Сумма превышает доступный баланс (' .
-                    Partner::formatMoney($balance['available']) . ')';
-                Helper::redirect('profile/earnings/withdraw');
-                return;
-            }
-
-            if ($paymentDetails === '') {
-                $_SESSION['error_message'] = 'Укажите реквизиты для выплаты';
-                Helper::redirect('profile/earnings/withdraw');
-                return;
-            }
-
-            $id = $this->payoutModel->create([
-                'partner_user_id' => $userId,
-                'amount' => $amount,
-                'payment_details' => $paymentDetails,
-            ]);
-
-            if ($id) {
+            if ($result['ok']) {
                 ActivityLogger::info(
                     'partner.withdraw_request',
                     'Заявка на вывод средств',
                     'partner_payout',
-                    $id,
+                    $result['id'],
                     ['amount' => $amount],
                     $userId
                 );
@@ -360,14 +340,12 @@ class EarningsController
                 Helper::redirect('profile/earnings/payouts');
                 return;
             }
-
-            $_SESSION['error_message'] = 'Не удалось создать заявку';
-            Helper::redirect('profile/earnings/withdraw');
-            return;
+            $_SESSION['error_message'] = $result['error'];
         }
 
         $this->render('withdraw', [
-            'balance' => $balance,
+            'balance' => $this->partnerModel->getBalance($userId),
+            'old' => $old,
         ]);
     }
 }
