@@ -347,22 +347,25 @@ class Ad {
     }
 
     /**
-     * Отклоняет заявку целиком (все города) с причиной отказа
+     * Отклоняет заявку: удаляет все её города, ожидающие модерации, вместе с баннером.
+     * Причину отказа рекламодатель получает в уведомлении, в ads она не хранится.
      */
-    public function reject($adId, $reason = null) {
+    public function reject($adId): bool {
         $ad = $this->findById($adId);
         if (!$ad) {
             return false;
         }
-        $stmt = $this->db->prepare("UPDATE ads
-                SET status = 'rejected', rejection_reason = :reason
-                WHERE id = :id AND status = 'pending'");
-        $changed = 0;
-        foreach ($this->getApplication($ad) as $row) {
-            $stmt->execute([':id' => $row['id'], ':reason' => $reason]);
-            $changed += $stmt->rowCount();
+        $application = $this->getApplication($ad);
+        $stmt = $this->db->prepare("DELETE FROM ads WHERE id = :id AND status = 'pending'");
+        $deleted = 0;
+        foreach ($application as $row) {
+            $stmt->execute([':id' => $row['id']]);
+            $deleted += $stmt->rowCount();
         }
-        return $changed > 0;
+        if ($deleted >= count($application)) {
+            $this->deleteBanner($ad);
+        }
+        return $deleted > 0;
     }
 
     /**
@@ -399,13 +402,20 @@ class Ad {
         }
 
         // Баннер общий для всех городов — удаляем файл вместе с последней записью
-        if (!empty($ad['image_path']) && $deleted >= count($application)) {
-            $imagePath = __DIR__ . '/../../uploads/ads/' . $ad['image_path'];
-            if (file_exists($imagePath)) {
-                @unlink($imagePath);
-            }
+        if ($deleted >= count($application)) {
+            $this->deleteBanner($ad);
         }
         return $deleted > 0;
+    }
+
+    private function deleteBanner(array $ad): void {
+        if (empty($ad['image_path'])) {
+            return;
+        }
+        $imagePath = __DIR__ . '/../../uploads/ads/' . $ad['image_path'];
+        if (file_exists($imagePath)) {
+            @unlink($imagePath);
+        }
     }
 
     /**

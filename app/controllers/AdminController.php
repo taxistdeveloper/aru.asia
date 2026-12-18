@@ -470,13 +470,13 @@ class AdminController
                 }
 
                 $ad = $this->adModel->findById($adId);
-                if ($ad && $this->adModel->reject($adId, $rejectionReason)) {
-                    ActivityLogger::warning('admin.ad_reject', 'Реклама отклонена', 'ad', $adId);
+                if ($ad && $this->adModel->reject($adId)) {
+                    ActivityLogger::warning('admin.ad_reject', 'Реклама отклонена и удалена', 'ad', $adId, ['reason' => $rejectionReason]);
                     // Отправляем email рекламодателю с причиной отказа
                     $this->sendAdRejectionEmail($ad, $rejectionReason);
                     // Отправляем уведомление в личный кабинет
                     $this->sendAdRejectionNotification($ad, $rejectionReason);
-                    $_SESSION['success_message'] = 'Реклама отклонена. Причина отказа отправлена рекламодателю.';
+                    $_SESSION['success_message'] = 'Реклама отклонена и удалена. Причина отказа отправлена рекламодателю.';
                 } else {
                     $_SESSION['error_message'] = 'Ошибка при отклонении рекламы';
                 }
