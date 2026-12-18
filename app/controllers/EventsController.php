@@ -85,6 +85,10 @@ class EventsController
 
             // Добавляем информацию о непрочитанных сообщениях для моих мероприятий
             foreach ($myEvents as &$event) {
+                $event['owner_badges'] = Event::ownerBadges(
+                    $event,
+                    PaymentService::findForEvent((int)$event['id'], ['paid']) !== null
+                );
                 $event['unread_count'] = $this->messageModel->getUnreadCountForEvent($event['id'], $currentUserId);
             }
 

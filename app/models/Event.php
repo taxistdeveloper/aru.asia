@@ -212,6 +212,31 @@ class Event {
         return $stmt->rowCount() > 0;
     }
 
+    /**
+     * Статусы для организатора: [['class' => суффикс event-status-*, 'text' => подпись], ...].
+     * Мероприятие, опубликованное бесплатно, подписи об оплате не получает.
+     */
+    public static function ownerBadges(array $event, bool $isPaid): array {
+        $badges = [];
+        if ($isPaid) {
+            $badges[] = ['class' => 'approved', 'text' => 'Оплачено'];
+        } elseif ($event['status'] === 'awaiting_payment') {
+            $badges[] = ['class' => 'approved', 'text' => 'Одобрено'];
+            $badges[] = ['class' => 'rejected', 'text' => 'Не оплачено'];
+        }
+        if ($event['status'] === 'approved') {
+            $badges[] = ['class' => 'approved', 'text' => 'Опубликовано'];
+        } elseif ($event['status'] === 'pending') {
+            $badges[] = ['class' => 'pending', 'text' => 'На модерации'];
+        } elseif ($event['status'] === 'rejected') {
+            $badges[] = ['class' => 'rejected', 'text' => 'Отклонено'];
+        }
+        if (strtotime($event['event_date']) < time()) {
+            $badges[] = ['class' => 'past', 'text' => 'Прошло'];
+        }
+        return $badges;
+    }
+
     /** Можно ли оплатить: одобрено модератором и ещё не прошло */
     public static function isPayable(array $event): bool {
         return $event['status'] === 'awaiting_payment' && strtotime($event['event_date']) > time();

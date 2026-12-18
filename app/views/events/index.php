@@ -76,6 +76,11 @@ ob_start();
                             <?php endif; ?>
                     <div class="event-compact-content">
                         <h4 class="event-compact-title"><?= Helper::escape($event['title']) ?></h4>
+                        <div class="event-compact-status">
+                            <?php foreach ($event['owner_badges'] ?? [] as $badge): ?>
+                                <span class="event-status-badge event-status-<?= $badge['class'] ?>"><?= $badge['text'] ?></span>
+                            <?php endforeach; ?>
+                        </div>
                         <div class="event-compact-time">
                             <i class="bi bi-calendar3"></i>
                             <span><?= date('d.m.Y', strtotime($event['event_date'])) ?> в <?= date('H:i', strtotime($event['event_date'])) ?></span>
@@ -611,6 +616,13 @@ ob_start();
             color: #111827;
             margin: 20px 20px 12px 20px;
             line-height: 1.3;
+        }
+
+        .event-compact-status {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
         }
 
         .event-modal-status {
@@ -1591,6 +1603,13 @@ ob_start();
             color: #111827;
             margin: 32px 32px 16px 32px;
             line-height: 1.3;
+        }
+
+        .event-compact-status {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
         }
 
         .event-modal-status {
@@ -2601,25 +2620,10 @@ ob_start();
             
             // Статус
             if (isMine) {
-                let statusHtml = '';
-                switch (event.status || 'pending') {
-                    case 'approved':
-                        statusHtml = '<span class="event-status-badge event-status-approved">Одобрено</span>';
-                        break;
-                    case 'rejected':
-                        statusHtml = '<span class="event-status-badge event-status-rejected">Отклонено</span>';
-                        break;
-                    case 'awaiting_payment':
-                        statusHtml = '<span class="event-status-badge event-status-active">Одобрено, ждёт оплаты</span>';
-                        break;
-                    default:
-                        statusHtml = '<span class="event-status-badge event-status-pending">На модерации</span>';
-                }
-                if (new Date(event.event_date).getTime() < Date.now()) {
-                    statusHtml += '<span class="event-status-badge event-status-past">Прошло</span>';
-                } else if ((event.status || 'pending') === 'approved') {
-                    statusHtml += '<span class="event-status-badge event-status-active">Активно</span>';
-                }
+                // Подписи считает сервер (Event::ownerBadges) — те же, что на карточке
+                const statusHtml = (event.owner_badges || []).map(function(b) {
+                    return '<span class="event-status-badge event-status-' + b.class + '">' + escapeHtml(b.text) + '</span>';
+                }).join('');
                 html += '<div class="event-modal-status">' + statusHtml + '</div>';
             }
             
