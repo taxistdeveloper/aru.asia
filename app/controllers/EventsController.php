@@ -435,6 +435,12 @@ class EventsController
             return;
         }
 
+        if (!Event::isEditable($event)) {
+            $_SESSION['error_message'] = 'После одобрения модератором мероприятие нельзя редактировать.';
+            Helper::redirect('events');
+            return;
+        }
+
         if ($this->isResubmitBlocked($event)) {
             Helper::redirect('events/create');
             return;
@@ -477,6 +483,12 @@ class EventsController
         // Проверяем, что мероприятие принадлежит текущему пользователю
         $event = $this->eventModel->getById($eventId);
         if (!$event || (int)$event['user_id'] !== (int)$userId) {
+            Helper::redirect('events');
+            return;
+        }
+
+        if (!Event::isEditable($event)) {
+            $_SESSION['error_message'] = 'После одобрения модератором мероприятие нельзя редактировать.';
             Helper::redirect('events');
             return;
         }

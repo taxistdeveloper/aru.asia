@@ -50,6 +50,11 @@ ob_start();
         <?php unset($_SESSION['success_message']); ?>
     <?php endif; ?>
 
+    <?php if (!empty($_SESSION['error_message'])): ?>
+        <div class="alert alert-danger"><?= Helper::escape($_SESSION['error_message']) ?></div>
+        <?php unset($_SESSION['error_message']); ?>
+    <?php endif; ?>
+
     <?php if (Helper::isLoggedIn() && !empty($myEvents)): ?>
         <h3 class="events-section-title">Мои мероприятия</h3>
         <div class="events-list">
@@ -2765,20 +2770,24 @@ ob_start();
             if (isMine) {
                 const unreadCount = event.unread_count || 0;
                 if (event.status === 'awaiting_payment' && new Date(event.event_date).getTime() > Date.now()) {
-                    html += '<a href="' + BASE_URL + 'events/pay?id=' + event.id + '" class="event-modal-btn btn btn-success">';
+                    html += '<a href="' + BASE_URL + 'events/pay?id=' + event.id + '" class="event-modal-btn event-modal-btn-full btn btn-success">';
                     html += '<i class="bi bi-credit-card"></i> Оплатить и разместить мероприятие</a>';
                 }
-                html += '<a href="' + BASE_URL + 'messages/event?event_id=' + event.id + '" class="event-modal-btn event-modal-btn-chat">';
-                html += '<i class="bi bi-chat"></i>';
-                html += '<span>Чат</span>';
-                if (unreadCount > 0) {
-                    html += '<span class="event-modal-badge">' + (unreadCount > 99 ? '99+' : unreadCount) + '</span>';
+                // Чат — после публикации, правка — только до решения модератора (Event::isChatOpen / isEditable)
+                if (event.status === 'approved') {
+                    html += '<a href="' + BASE_URL + 'messages/event?event_id=' + event.id + '" class="event-modal-btn event-modal-btn-chat event-modal-btn-full">';
+                    html += '<i class="bi bi-chat"></i>';
+                    html += '<span>Чат</span>';
+                    if (unreadCount > 0) {
+                        html += '<span class="event-modal-badge">' + (unreadCount > 99 ? '99+' : unreadCount) + '</span>';
+                    }
+                    html += '</a>';
+                } else if (event.status === 'pending' || event.status === 'rejected') {
+                    html += '<a href="' + BASE_URL + 'events/edit?id=' + event.id + '" class="event-modal-btn event-modal-btn-edit event-modal-btn-full">';
+                    html += '<i class="bi bi-pencil"></i>';
+                    html += '<span>Редактировать</span>';
+                    html += '</a>';
                 }
-                html += '</a>';
-                html += '<a href="' + BASE_URL + 'events/edit?id=' + event.id + '" class="event-modal-btn event-modal-btn-edit">';
-                html += '<i class="bi bi-pencil"></i>';
-                html += '<span>Редактировать</span>';
-                html += '</a>';
                 html += '<a href="' + BASE_URL + 'events/delete?id=' + event.id + '" class="event-modal-btn event-modal-btn-delete" onclick="return confirm(\'Вы уверены, что хотите удалить это мероприятие?\')">';
                 html += '<i class="bi bi-trash"></i>';
                 html += '<span>Удалить</span>';

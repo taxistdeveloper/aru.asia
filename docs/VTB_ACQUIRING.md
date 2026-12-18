@@ -32,6 +32,7 @@ define('VTB_CALLBACK_SECRET', '');     // если RBS включит подпи
 
 Мероприятия — так же: одобрено → `awaiting_payment` → `events/pay` → `approved` (опубликовано). Нужны
 `EVENT_PUBLISH_PAYMENT_ENABLED = true` и `EVENT_PUBLISH_PRICE_KZT`; при `false` публикация бесплатная, сразу после одобрения.
+Редактировать мероприятие можно только до одобрения, чат открывается после публикации.
 
 1. «Согласен оплатить» → запись в `payments` (pending) → `payments/pay` → `register.do` → платёжная страница банка.
 2. Статус «Оплачен» ставится только по ответу `getOrderStatusExtended.do` (проверяются номер заказа и сумма) —

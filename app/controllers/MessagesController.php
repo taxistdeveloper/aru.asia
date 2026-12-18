@@ -168,6 +168,17 @@ class MessagesController
                 }
             } elseif ($eventId) {
                 $event = $this->eventModel->getById($eventId);
+                if (!$event || !Event::isChatOpen($event)) {
+                    $errorMsg = 'Чат откроется после публикации мероприятия.';
+                    if ($this->isAjaxRequest()) {
+                        header('Content-Type: application/json');
+                        echo json_encode(['success' => false, 'error' => $errorMsg]);
+                        return;
+                    }
+                    $_SESSION['error_message'] = $errorMsg;
+                    Helper::redirect('events');
+                    return;
+                }
                 if ($event) {
                     // Если указан конкретный получатель (ответ на сообщение), используем его
                     if ($toUserId > 0) {
@@ -747,6 +758,13 @@ class MessagesController
             return;
         }
 
+        $event = $this->eventModel->getById($eventId);
+        if (!$event || !Event::isChatOpen($event)) {
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'messages' => [], 'error' => 'Чат закрыт']);
+            return;
+        }
+
         $userId = Helper::getUserId();
 
         // Получаем новые сообщения
@@ -885,6 +903,11 @@ class MessagesController
 
         $event = $this->eventModel->getById($eventId);
         if (!$event) {
+            Helper::redirect('events');
+            return;
+        }
+        if (!Event::isChatOpen($event)) {
+            $_SESSION['error_message'] = 'Чат откроется после публикации мероприятия.';
             Helper::redirect('events');
             return;
         }

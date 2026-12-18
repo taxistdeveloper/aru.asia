@@ -237,6 +237,16 @@ class Event {
         return $badges;
     }
 
+    /** Чат открыт только у опубликованного мероприятия (после оплаты, если она нужна) */
+    public static function isChatOpen(array $event): bool {
+        return $event['status'] === 'approved';
+    }
+
+    /** Править можно до решения модератора; одобренное мероприятие больше не меняется */
+    public static function isEditable(array $event): bool {
+        return in_array($event['status'], ['pending', 'rejected'], true);
+    }
+
     /** Можно ли оплатить: одобрено модератором и ещё не прошло */
     public static function isPayable(array $event): bool {
         return $event['status'] === 'awaiting_payment' && strtotime($event['event_date']) > time();
