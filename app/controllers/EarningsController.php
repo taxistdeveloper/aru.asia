@@ -366,10 +366,10 @@ class EarningsController
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cardId = (int)($_POST['card_id'] ?? 0);
             if ($this->formTokenValid() && $this->cardModel->delete($cardId, $userId)) {
-                ActivityLogger::info('partner.card_delete', 'Удалена карта для выплат', 'partner_card', $cardId, null, $userId);
-                $_SESSION['success_message'] = 'Карта удалена';
+                ActivityLogger::info('partner.card_delete', 'Отвязана карта для выплат', 'partner_card', $cardId, null, $userId);
+                $_SESSION['success_message'] = 'Карта отвязана';
             } else {
-                $_SESSION['error_message'] = 'Не удалось удалить карту';
+                $_SESSION['error_message'] = 'Не удалось отвязать карту';
             }
         }
         Helper::redirect('profile/earnings/cards');

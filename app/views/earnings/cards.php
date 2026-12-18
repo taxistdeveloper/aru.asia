@@ -33,11 +33,11 @@ $old = $old ?? [];
                         <div class="fw-semibold"><?= Helper::escape(PartnerCard::title($card)) ?></div>
                         <div class="small text-muted"><?= Helper::escape(PartnerCard::maskIban($card['iban'])) ?> · <?= Helper::escape($card['recipient_name']) ?></div>
                     </div>
-                    <form method="POST" action="<?= BASE_URL ?>profile/earnings/cards/delete" onsubmit="return confirm('Удалить карту?')">
+                    <form method="POST" action="<?= BASE_URL ?>profile/earnings/cards/delete" onsubmit="return confirm('Отвязать карту?')">
                         <input type="hidden" name="form_token" value="<?= Helper::escape($formToken) ?>">
                         <input type="hidden" name="card_id" value="<?= (int)$card['id'] ?>">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Удалить карту <?= Helper::escape(PartnerCard::maskIban($card['iban'])) ?>">
-                            <i class="bi bi-trash"></i>
+                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Отвязать карту <?= Helper::escape(PartnerCard::maskIban($card['iban'])) ?>">
+                            Отвязать
                         </button>
                     </form>
                 </div>
