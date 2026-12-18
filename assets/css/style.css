@@ -582,6 +582,23 @@ img {
         color: #764ba2;
         text-decoration: underline;
     }
+
+    /* Ссылки-кнопки с цветной заливкой: текст белый, а не цвет обычных ссылок */
+    .mobile-form-container a.btn-primary,
+    .mobile-form-container a.btn-primary:hover,
+    .mobile-form-container a.btn-success,
+    .mobile-form-container a.btn-success:hover,
+    .mobile-form-container a.btn-danger,
+    .mobile-form-container a.btn-danger:hover,
+    .mobile-page-container a.btn-primary,
+    .mobile-page-container a.btn-primary:hover,
+    .mobile-page-container a.btn-success,
+    .mobile-page-container a.btn-success:hover,
+    .mobile-page-container a.btn-danger,
+    .mobile-page-container a.btn-danger:hover {
+        color: #fff;
+        text-decoration: none;
+    }
 }
 
 /* Защита от скриншотов и копирования (полный сайт) */

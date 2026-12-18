@@ -67,7 +67,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <!-- Кастомные стили -->
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=5">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css?v=6">
 
     <style>
         /* Дополнительные стили для адаптивности */
