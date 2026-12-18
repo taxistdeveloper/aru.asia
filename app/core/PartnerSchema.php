@@ -112,6 +112,17 @@ class PartnerSchema
                 $db->exec("ALTER TABLE ads ADD COLUMN pay_token VARCHAR(64) NULL DEFAULT NULL");
             }
 
+            // Реклама: счётчик отказов модератора и пауза на подачу новых заявок
+            if (!self::tableExists($db, 'ad_rejection_limits')) {
+                $db->exec("
+                    CREATE TABLE IF NOT EXISTS ad_rejection_limits (
+                        email VARCHAR(191) NOT NULL PRIMARY KEY,
+                        rejections INT UNSIGNED NOT NULL DEFAULT 0,
+                        blocked_until DATETIME NULL DEFAULT NULL
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                ");
+            }
+
             if (!self::columnExists($db, 'users', 'is_house_wallet')) {
                 $db->exec("ALTER TABLE users ADD COLUMN is_house_wallet TINYINT(1) NOT NULL DEFAULT 0");
             }

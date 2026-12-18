@@ -954,7 +954,11 @@ ob_start();
         </div>
     <?php endif; ?>
 
-    <?php if (isset($hasPending) && $hasPending && $pendingAd): ?>
+    <?php if (!empty($blockNotice)): ?>
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-clock-history"></i> <?= Helper::escape($blockNotice) ?>
+        </div>
+    <?php elseif (isset($hasPending) && $hasPending && $pendingAd): ?>
         <div class="alert alert-warning">
             <!-- <h5 class="mb-3"><i class="bi bi-exclamation-triangle-fill"></i> У вас уже есть заявка на модерации</h5> -->
             <p class="mb-2"><strong>Ваша заявка на размещение рекламы отправлена на модерацию. После одобрения в профиле появится кнопка «Оплатить и разместить рекламу».</strong></p>

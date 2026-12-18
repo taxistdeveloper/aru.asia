@@ -6,6 +6,10 @@
  */
 
 class Ad {
+    /** После стольких отказов подряд подача новой рекламы закрывается на паузу */
+    const REJECTIONS_BEFORE_BLOCK = 3;
+    const REJECTION_BLOCK_HOURS = 12;
+
     private $db;
 
     public function __construct() {
@@ -297,6 +301,8 @@ class Ad {
         if ($changed === 0) {
             return null;
         }
+        $this->db->prepare("UPDATE ad_rejection_limits SET rejections = 0 WHERE email = :email")
+            ->execute([':email' => self::normalizeEmail($ad['advertiser_email'])]);
 
         if (self::applicationAmount($application) <= 0 || PaymentService::findForAds(array_column($application, 'id'), ['paid'])) {
             $this->activateApplication((int)$adId);
@@ -365,7 +371,46 @@ class Ad {
         if ($deleted >= count($application)) {
             $this->deleteBanner($ad);
         }
+        if ($deleted > 0) {
+            $this->countRejection($ad['advertiser_email']);
+        }
         return $deleted > 0;
+    }
+
+    /**
+     * Учитывает отказ (заявка на несколько городов — один отказ).
+     * На третьем подряд включает паузу и начинает счёт заново.
+     */
+    private function countRejection($email): void {
+        $email = self::normalizeEmail($email);
+        $this->db->prepare("INSERT INTO ad_rejection_limits (email, rejections) VALUES (:email, 1)
+                ON DUPLICATE KEY UPDATE rejections = rejections + 1")
+            ->execute([':email' => $email]);
+        $this->db->prepare("UPDATE ad_rejection_limits SET rejections = 0, blocked_until = :until
+                WHERE email = :email AND rejections >= :max")
+            ->execute([
+                ':until' => date('Y-m-d H:i:s', time() + self::REJECTION_BLOCK_HOURS * 3600),
+                ':email' => $email,
+                ':max' => self::REJECTIONS_BEFORE_BLOCK,
+            ]);
+    }
+
+    /**
+     * Текст о паузе после отказов или null, если рекламу подавать можно
+     */
+    public function submissionBlockNotice($email): ?string {
+        $stmt = $this->db->prepare("SELECT blocked_until FROM ad_rejection_limits WHERE email = :email");
+        $stmt->execute([':email' => self::normalizeEmail($email)]);
+        $until = strtotime((string)$stmt->fetchColumn());
+        if (!$until || $until <= time()) {
+            return null;
+        }
+        return 'Модератор отклонил рекламу ' . self::REJECTIONS_BEFORE_BLOCK . ' раза подряд. Подать новую можно после '
+            . date('d.m.Y H:i', $until) . '.';
+    }
+
+    private static function normalizeEmail($email): string {
+        return strtolower(trim((string)$email));
     }
 
     /**

@@ -515,6 +515,10 @@ class AdminController
         $body .= '<h3 style="margin-top: 0; color: #721c24;">Причина отказа:</h3>';
         $body .= '<p style="margin: 0; white-space: pre-wrap;">' . nl2br(Helper::escape($reason)) . '</p>';
         $body .= '</div>';
+        $blockNotice = $this->adModel->submissionBlockNotice($advertiserEmail);
+        if ($blockNotice) {
+            $body .= '<p><strong>' . Helper::escape($blockNotice) . '</strong></p>';
+        }
         $body .= '<p style="margin-top: 20px;">Если у вас есть вопросы, пожалуйста, обратитесь в службу поддержки.</p>';
         $body .= '<p style="color: #666; font-size: 12px; margin-top: 20px;">С уважением,<br>Команда модерации</p>';
         $body .= '</div>';
@@ -561,7 +565,8 @@ class AdminController
         $message .= "Период показа: " . date('d.m.Y', strtotime($ad['start_date'])) . " - " . date('d.m.Y', strtotime($ad['end_date'])) . "\n";
         $message .= "Страна: " . $ad['country'] . "\n\n";
         $message .= "Причина отказа:\n" . $reason . "\n\n";
-        $message .= "Пожалуйста, исправьте указанные ошибки и создайте рекламу заново.";
+        $message .= $this->adModel->submissionBlockNotice($advertiserEmail)
+            ?? "Пожалуйста, исправьте указанные ошибки и создайте рекламу заново.";
 
         // Отправляем сообщение в личный кабинет
         if ($this->messageModel->send($adminId, $userId, $message)) {

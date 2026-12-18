@@ -24,6 +24,7 @@ class AdController
         $userEmail = '';
         $hasPending = false;
         $pendingAd = null;
+        $blockNotice = null;
 
         if (Helper::isLoggedIn()) {
             $userId = Helper::getUserId();
@@ -31,6 +32,7 @@ class AdController
             $user = $userModel->findById($userId);
             if ($user && !empty($user['email'])) {
                 $userEmail = $user['email'];
+                $blockNotice = $this->adModel->submissionBlockNotice($userEmail);
                 // Проверяем, есть ли реклама на модерации
                 $hasPending = $this->adModel->hasPendingByEmail($userEmail);
                 if ($hasPending) {
@@ -43,7 +45,8 @@ class AdController
             'title' => 'Разместить рекламу',
             'userEmail' => $userEmail,
             'hasPending' => $hasPending,
-            'pendingAd' => $pendingAd
+            'pendingAd' => $pendingAd,
+            'blockNotice' => $blockNotice
         ]);
     }
 
@@ -83,6 +86,17 @@ class AdController
 
         // Нормализуем email (для устойчивого поиска/сравнения)
         $advertiserEmail = strtolower(trim($advertiserEmail));
+
+        // Пауза после трёх отказов: выходим до загрузки баннера
+        $blockNotice = $this->adModel->submissionBlockNotice($advertiserEmail);
+        if ($blockNotice) {
+            View::render('ads/create', [
+                'title' => 'Разместить рекламу',
+                'userEmail' => $accountEmail,
+                'blockNotice' => $blockNotice
+            ]);
+            return;
+        }
 
         /**
          * Нормализация дат из формы.
