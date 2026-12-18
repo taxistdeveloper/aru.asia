@@ -37,7 +37,6 @@ $openMonth = $openYear ? (int)max(array_keys($tree[$openYear])) : 0;
 .earn-folder > summary .bi-chevron-down { transition: transform .15s ease; color: #9ca3af; }
 .earn-folder[open] > summary .bi-chevron-down { transform: rotate(180deg); }
 .earn-folder-icon { color: #f59e0b; margin-right: 0.45rem; }
-.earn-folder-sum { color: #15803d; font-weight: 650; font-size: 0.95rem; white-space: nowrap; }
 .earn-months { padding: 0 0.75rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .earn-month { border: 1px solid #ececf3; border-radius: 12px; background: #fafafb; }
 .earn-month > summary {
@@ -91,14 +90,10 @@ $openMonth = $openYear ? (int)max(array_keys($tree[$openYear])) : 0;
     <?php else: ?>
         <div class="earn-folders">
             <?php foreach ($tree as $y => $months): ?>
-                <?php $yearTotal = array_sum(array_column($months, 'total')); ?>
                 <details class="earn-folder" <?= (int)$y === $openYear ? 'open' : '' ?>>
                     <summary>
                         <span><i class="bi bi-folder-fill earn-folder-icon"></i><?= (int)$y ?> год</span>
-                        <span class="d-flex align-items-center gap-2">
-                            <span class="earn-folder-sum">+<?= Helper::escape($money($yearTotal)) ?></span>
-                            <i class="bi bi-chevron-down"></i>
-                        </span>
+                        <i class="bi bi-chevron-down"></i>
                     </summary>
                     <div class="earn-months">
                         <?php foreach ($months as $m => $data): ?>
@@ -108,7 +103,6 @@ $openMonth = $openYear ? (int)max(array_keys($tree[$openYear])) : 0;
                                         <i class="bi bi-folder2 earn-folder-icon"></i><?= $monthNames[(int)$m] ?>
                                         <span class="earn-month-count"><?= count($data['people']) ?> чел.</span>
                                     </span>
-                                    <span class="earn-folder-sum">+<?= Helper::escape($money($data['total'])) ?></span>
                                 </summary>
                                 <div class="earn-month-body">
                                     <?php foreach ($data['people'] as $person): ?>
