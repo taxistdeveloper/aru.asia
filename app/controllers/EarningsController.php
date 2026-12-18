@@ -13,6 +13,7 @@ class EarningsController
     private $earningModel;
     private $payoutModel;
     private $cardModel;
+    private $bankCardModel;
     private $userModel;
 
     public function __construct()
@@ -22,6 +23,7 @@ class EarningsController
         $this->earningModel = new PartnerEarning();
         $this->payoutModel = new PartnerPayout();
         $this->cardModel = new PartnerCard();
+        $this->bankCardModel = new PartnerBankCard();
         $this->userModel = new User();
     }
 
@@ -354,10 +356,67 @@ class EarningsController
         }
 
         $this->render('cards', [
+            'bankCards' => $this->bankCardModel->getActive($userId),
+            'bindingsEnabled' => VtbPayment::bindingsEnabled(),
             'cards' => $this->cardModel->getByUser($userId),
             'old' => $old,
             'formToken' => $this->formToken(),
         ]);
+    }
+
+    /** Отправляет партнёра на страницу банка, где он вводит номер, срок и CVC */
+    public function bindCard()
+    {
+        $userId = $this->requireUser();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!VtbPayment::bindingsEnabled()) {
+                $_SESSION['error_message'] = 'Привязка карт сейчас недоступна';
+            } elseif (!$this->formTokenValid()) {
+                $_SESSION['error_message'] = 'Форма устарела. Отправьте её ещё раз';
+            } else {
+                $result = $this->bankCardModel->start($userId, PaymentService::absoluteUrl('profile/earnings/cards/return'));
+                if ($result['ok']) {
+                    header('Location: ' . $result['formUrl']);
+                    exit;
+                }
+                $_SESSION['error_message'] = $result['error'];
+            }
+        }
+        Helper::redirect('profile/earnings/cards');
+    }
+
+    /** Возврат из банка с ?orderId=…; результат берём только у банка */
+    public function bindReturn()
+    {
+        $userId = $this->requireUser();
+        $orderId = is_string($_GET['orderId'] ?? null) ? $_GET['orderId'] : '';
+        $card = $orderId !== '' ? $this->bankCardModel->findByOrderId($orderId) : null;
+
+        if (!$card || (int)$card['user_id'] !== $userId) {
+            $_SESSION['error_message'] = 'Привязка не найдена';
+        } else {
+            $result = $this->bankCardModel->sync($card);
+            if ($result['status'] === 'active') {
+                $_SESSION['success_message'] = 'Карта привязана';
+            } elseif ($result['status'] === 'failed') {
+                $_SESSION['error_message'] = 'Карта не привязана. ' . ($result['error'] ?? 'Попробуйте ещё раз');
+            } else {
+                $_SESSION['error_message'] = 'Банк пока не подтвердил привязку. Если карта не появится, попробуйте ещё раз';
+            }
+        }
+        Helper::redirect('profile/earnings/cards');
+    }
+
+    public function unbindCard()
+    {
+        $userId = $this->requireUser();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $result = $this->formTokenValid()
+                ? $this->bankCardModel->unbind((int)($_POST['card_id'] ?? 0), $userId)
+                : ['ok' => false, 'error' => 'Форма устарела. Отправьте её ещё раз'];
+            $_SESSION[$result['ok'] ? 'success_message' : 'error_message'] = $result['ok'] ? 'Карта отвязана' : $result['error'];
+        }
+        Helper::redirect('profile/earnings/cards');
     }
 
     public function deleteCard()

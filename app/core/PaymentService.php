@@ -551,7 +551,7 @@ class PaymentService
         return self::renderReceiptHtml($payment);
     }
 
-    private static function absoluteUrl(string $path): string
+    public static function absoluteUrl(string $path): string
     {
         $base = defined('BASE_URL') ? BASE_URL : '/';
         if (!preg_match('#^https?://#', $base)) {

@@ -67,6 +67,9 @@ class Router
         $this->routes['profile/earnings/history'] = ['controller' => 'Earnings', 'method' => 'history'];
         $this->routes['profile/earnings/cards'] = ['controller' => 'Earnings', 'method' => 'cards'];
         $this->routes['profile/earnings/cards/delete'] = ['controller' => 'Earnings', 'method' => 'deleteCard'];
+        $this->routes['profile/earnings/cards/bind'] = ['controller' => 'Earnings', 'method' => 'bindCard'];
+        $this->routes['profile/earnings/cards/return'] = ['controller' => 'Earnings', 'method' => 'bindReturn'];
+        $this->routes['profile/earnings/cards/unbind'] = ['controller' => 'Earnings', 'method' => 'unbindCard'];
         $this->routes['profile/earnings/payouts'] = ['controller' => 'Earnings', 'method' => 'payouts'];
         $this->routes['profile/earnings/withdraw'] = ['controller' => 'Earnings', 'method' => 'withdraw'];
 

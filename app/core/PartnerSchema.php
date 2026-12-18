@@ -100,6 +100,25 @@ class PartnerSchema
                 ");
             }
 
+            if (!self::tableExists($db, 'partner_bank_cards')) {
+                $db->exec("
+                    CREATE TABLE IF NOT EXISTS partner_bank_cards (
+                        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                        user_id INT UNSIGNED NOT NULL,
+                        order_number VARCHAR(32) NOT NULL,
+                        order_id VARCHAR(64) NULL,
+                        status ENUM('pending','active','failed') NOT NULL DEFAULT 'pending',
+                        binding_id VARCHAR(255) NULL,
+                        masked_pan VARCHAR(24) NULL,
+                        expiry CHAR(6) NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE KEY uk_partner_bank_cards_order (order_id),
+                        UNIQUE KEY uk_partner_bank_cards_binding (binding_id(191)),
+                        KEY idx_partner_bank_cards_user (user_id, status)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                ");
+            }
+
             if (!self::columnExists($db, 'partner_payouts', 'bank_reference')) {
                 $db->exec("ALTER TABLE partner_payouts ADD COLUMN bank_reference VARCHAR(64) NULL DEFAULT NULL AFTER admin_note");
             }

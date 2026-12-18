@@ -9,6 +9,7 @@
  *   VTB_API_LOGIN      — логин API (тестовый или боевой, …-api)
  *   VTB_API_PASSWORD   — пароль API
  *   VTB_CALLBACK_SECRET — (необязательно) ключ контрольной суммы callback-уведомлений (симметричный, HMAC-SHA256)
+ *   VTB_BINDINGS_ENABLED — (необязательно) true, когда банк включил мерчанту привязку карт (связки)
  *   VTB_CURRENCY       — (необязательно) ISO 4217 код валюты, по умолчанию 398 (KZT)
  *
  * Статусы заказа getOrderStatusExtended (orderStatus):
@@ -33,6 +34,12 @@ class VtbPayment
         return defined('VTB_ENABLED') && VTB_ENABLED
             && defined('VTB_API_LOGIN') && VTB_API_LOGIN !== ''
             && defined('VTB_API_PASSWORD') && VTB_API_PASSWORD !== '';
+    }
+
+    /** Привязка карт: требует отдельного разрешения банка, поэтому включается своей настройкой. */
+    public static function bindingsEnabled(): bool
+    {
+        return self::enabled() && defined('VTB_BINDINGS_ENABLED') && VTB_BINDINGS_ENABLED;
     }
 
     public static function isTestMode(): bool
@@ -84,6 +91,49 @@ class VtbPayment
         return ['ok' => true, 'orderId' => $res['data']['orderId'], 'formUrl' => $res['data']['formUrl'], 'error' => null];
     }
 
+    /**
+     * Привязка карты без списания: карту покупатель вводит на странице банка.
+     * VERIFY — только проверка карты, FORCE_CREATE_BINDING — обязательно сохранить связку.
+     * Возвращает ['ok'=>bool, 'orderId'=>?, 'formUrl'=>?, 'error'=>?].
+     */
+    public static function registerBinding(string $orderNumber, string $clientId, string $returnUrl): array
+    {
+        $res = self::call('register.do', [
+            'orderNumber' => $orderNumber,
+            'amount' => 0,
+            'currency' => defined('VTB_CURRENCY') ? (string)VTB_CURRENCY : '398',
+            'returnUrl' => $returnUrl,
+            'failUrl' => $returnUrl,
+            'description' => 'Привязка карты',
+            'language' => 'ru',
+            'clientId' => $clientId,
+            'features' => ['VERIFY', 'FORCE_CREATE_BINDING'],
+        ]);
+        if (!$res['ok']) {
+            return $res;
+        }
+        if (empty($res['data']['orderId']) || empty($res['data']['formUrl'])) {
+            return ['ok' => false, 'error' => 'Банк не вернул ссылку на привязку карты'];
+        }
+        return ['ok' => true, 'orderId' => $res['data']['orderId'], 'formUrl' => $res['data']['formUrl'], 'error' => null];
+    }
+
+    /** Действующие связки клиента: ['ok'=>bool, 'data'=>['bindings'=>[...]], 'error'=>?]. */
+    public static function bindings(string $clientId): array
+    {
+        return self::call('getBindings.do', ['clientId' => $clientId]);
+    }
+
+    /** Отвязка карты в банке. Код 2 — связка уже неактивна, для нас это тоже успех. */
+    public static function unbind(string $bindingId): array
+    {
+        $res = self::call('unBindCard.do', ['bindingId' => $bindingId]);
+        if (!$res['ok'] && (string)($res['data']['errorCode'] ?? '') === '2') {
+            return ['ok' => true, 'data' => $res['data'], 'error' => null];
+        }
+        return $res;
+    }
+
     /** Расширенный статус заказа. ['ok'=>bool, 'data'=>array, 'error'=>?]. */
     public static function status(string $orderId): array
     {
@@ -119,6 +169,18 @@ class VtbPayment
         return hash_equals($calc, strtoupper($checksum));
     }
 
+    /** Значение-массив передаётся повтором параметра (features=A&features=B), а не features[0]=A. */
+    private static function encode(array $params): string
+    {
+        $parts = [];
+        foreach ($params as $name => $values) {
+            foreach ((array)$values as $value) {
+                $parts[] = urlencode((string)$name) . '=' . urlencode((string)$value);
+            }
+        }
+        return implode('&', $parts);
+    }
+
     /** POST к REST API. errorCode != 0 — ошибка. */
     private static function call(string $method, array $params): array
     {
@@ -128,7 +190,7 @@ class VtbPayment
         $ch = curl_init(self::baseUrl() . $method);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => http_build_query($params),
+            CURLOPT_POSTFIELDS => self::encode($params),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 30,

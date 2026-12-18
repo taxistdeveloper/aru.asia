@@ -123,6 +123,13 @@ class PaymentsController
         }
         $orderId = trim((string)($query['mdOrder'] ?? ''));
         $payment = $orderId !== '' ? PaymentService::findByBankOrderId($orderId) : null;
+        $bankCards = $payment || $orderId === '' ? null : new PartnerBankCard();
+        if ($bankCards && ($card = $bankCards->findByOrderId($orderId))) {
+            $ok = $bankCards->sync($card)['ok'];
+            http_response_code($ok ? 200 : 503);
+            echo $ok ? 'OK' : 'RETRY';
+            return;
+        }
         if (!$payment) {
             ActivityLogger::info('payment.callback_unknown', 'Уведомление банка по неизвестному заказу', 'payment', null, [
                 'mdOrder' => mb_substr($orderId, 0, 64), 'orderNumber' => mb_substr((string)($query['orderNumber'] ?? ''), 0, 32),
