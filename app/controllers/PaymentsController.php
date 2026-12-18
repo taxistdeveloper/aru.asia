@@ -256,7 +256,9 @@ class PaymentsController
             Helper::redirect('admin/payments');
             return;
         }
-        $this->outputReceipt($payment, !empty($_GET['download']));
+        $paidAt = strtotime((string)$payment['paid_at']);
+        $this->outputReceipt($payment, !empty($_GET['download']),
+            'admin/payments?year=' . date('Y', $paidAt) . '&month=' . date('n', $paidAt), 'Вернуться к чекам');
     }
 
     public function userReceipt()
@@ -271,16 +273,25 @@ class PaymentsController
             Helper::redirect('messages');
             return;
         }
-        $this->outputReceipt($payment, !empty($_GET['download']));
+        $this->outputReceipt($payment, !empty($_GET['download']), 'profile', 'Вернуться в кабинет');
     }
 
-    private function outputReceipt(array $payment, bool $download): void
+    private function outputReceipt(array $payment, bool $download, string $backPath, string $backLabel): void
     {
         header('Content-Type: text/html; charset=UTF-8');
         header('X-Robots-Tag: noindex');
         if ($download) {
             header('Content-Disposition: attachment; filename="' . $payment['receipt_number'] . '.html"');
         }
-        echo PaymentService::receiptHtml($payment);
+        $html = PaymentService::receiptHtml($payment);
+        if (!$download) {
+            // Кнопка — только на странице сайта: в архивный файл, письмо и на печать она не попадает
+            $html = str_replace('</head>', '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                . '<style>@media print{.receipt-back{display:none}}</style></head>', $html);
+            $html = str_replace('</body>', '<div class="receipt-back" style="max-width:420px;margin:16px auto 0;text-align:center;">'
+                . '<a href="' . Helper::escape(BASE_URL . $backPath) . '" style="display:inline-block;padding:12px 24px;border-radius:8px;'
+                . 'background:#667eea;color:#fff;font-weight:bold;text-decoration:none;">← ' . Helper::escape($backLabel) . '</a></div></body>', $html);
+        }
+        echo $html;
     }
 }
