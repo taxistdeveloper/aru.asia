@@ -2609,6 +2609,9 @@ ob_start();
                     case 'rejected':
                         statusHtml = '<span class="event-status-badge event-status-rejected">Отклонено</span>';
                         break;
+                    case 'awaiting_payment':
+                        statusHtml = '<span class="event-status-badge event-status-active">Одобрено, ждёт оплаты</span>';
+                        break;
                     default:
                         statusHtml = '<span class="event-status-badge event-status-pending">На модерации</span>';
                 }
@@ -2757,6 +2760,10 @@ ob_start();
             html += '<div class="event-modal-actions">';
             if (isMine) {
                 const unreadCount = event.unread_count || 0;
+                if (event.status === 'awaiting_payment' && new Date(event.event_date).getTime() > Date.now()) {
+                    html += '<a href="' + BASE_URL + 'events/pay?id=' + event.id + '" class="event-modal-btn btn btn-success">';
+                    html += '<i class="bi bi-credit-card"></i> Оплатить и разместить мероприятие</a>';
+                }
                 html += '<a href="' + BASE_URL + 'messages/event?event_id=' + event.id + '" class="event-modal-btn event-modal-btn-chat">';
                 html += '<i class="bi bi-chat"></i>';
                 html += '<span>Чат</span>';

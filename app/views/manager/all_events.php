@@ -86,7 +86,7 @@ ob_start();
             <?php foreach ($events as $event): ?>
                 <div class="col-md-6 col-lg-4 mb-4">
                     <div class="card h-100">
-                        <div class="card-header <?= $event['status'] === 'approved' ? 'bg-success' : ($event['status'] === 'pending' ? 'bg-warning' : 'bg-danger') ?> text-white"
+                        <div class="card-header <?= $event['status'] === 'approved' ? 'bg-success' : ($event['status'] === 'pending' ? 'bg-warning' : ($event['status'] === 'awaiting_payment' ? 'bg-primary' : 'bg-danger')) ?> text-white"
                             style="cursor: pointer;"
                             data-bs-toggle="collapse"
                             data-bs-target="#eventCollapse<?= $event['id'] ?>"
@@ -99,6 +99,7 @@ ob_start();
                                         <?php
                                         $statusLabels = [
                                             'approved' => 'Одобрено',
+                                            'awaiting_payment' => 'Ждёт оплаты',
                                             'pending' => 'Ожидает модерации',
                                             'rejected' => 'Отклонено'
                                         ];

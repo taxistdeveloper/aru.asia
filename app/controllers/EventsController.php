@@ -151,6 +151,7 @@ class EventsController
         }
 
         View::render('events/create', [
+            'blockNotice' => $this->eventModel->submissionBlockNotice($userId),
             'error' => $error ?? null,
             'isMobile' => View::isMobile()
         ]);
@@ -174,6 +175,12 @@ class EventsController
 
         $userId = Helper::getUserId();
 
+        // Пауза после трёх отказов: форма покажет, до какого времени
+        if ($this->eventModel->submissionBlockNotice($userId)) {
+            Helper::redirect('events/create');
+            return;
+        }
+
         // Проверяем что у пользователя еще нет активного мероприятия
         if ($this->eventModel->getByUserId($userId)) {
             $_SESSION['error_message'] = 'У вас уже есть активное мероприятие. Создать новое можно после завершения текущего.';
@@ -182,13 +189,6 @@ class EventsController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // Оплата публикации: без согласия «СОГЛАСЕН ОПЛАТИТЬ» мероприятие не создаётся
-            if (($_POST['payment_agree'] ?? '') !== '1') {
-                $_SESSION['error_message'] = 'Для создания мероприятия подтвердите оплату: нажмите «СОГЛАСЕН ОПЛАТИТЬ».';
-                Helper::redirect('events/create');
-                return;
-            }
-
             // Формируем полный адрес из отдельных полей
             $city = trim($_POST['city'] ?? '');
             $street = trim($_POST['street'] ?? '');
@@ -317,22 +317,10 @@ class EventsController
             if ($this->eventModel->create($data)) {
                 $newEventId = (int)Database::getInstance()->getConnection()->lastInsertId();
                 ActivityLogger::info('event.create', 'Мероприятие отправлено на модерацию', 'event', $newEventId ?: null);
-                $payer = (new User())->findById($userId);
-                $paymentId = PaymentService::createPending([
-                    'kind' => 'event',
-                    'event_id' => $newEventId ?: null,
-                    'user_id' => $userId,
-                    'payer_email' => $payer['email'] ?? '',
-                    'payer_name' => $payer['full_name'] ?? null,
-                    'description' => 'Размещение мероприятия «' . $title . '»',
-                    'amount' => defined('EVENT_PUBLISH_PRICE_KZT') ? (int)EVENT_PUBLISH_PRICE_KZT : 500,
-                ]);
-                if ($paymentId && defined('EVENT_PUBLISH_PAYMENT_ENABLED') && EVENT_PUBLISH_PAYMENT_ENABLED && VtbPayment::enabled()) {
-                    PaymentsController::allowInSession((int)$paymentId);
-                    Helper::redirect('payments/pay?id=' . (int)$paymentId);
-                    return;
-                }
-                $_SESSION['success_message'] = 'Ваше мероприятие отправлено на модерацию. После подтверждения оплаты чек придёт на ваш email и в «Сообщения».';
+                $_SESSION['success_message'] = 'Ваше мероприятие отправлено на модерацию. '
+                    . (Event::publishPrice() > 0
+                        ? 'Когда модератор его одобрит, мы пришлём ссылку на оплату на email и в «Сообщения».'
+                        : 'После одобрения оно появится на сайте.');
                 Helper::redirect('events');
             } else {
                 $_SESSION['error_message'] = 'Ошибка при создании мероприятия. Попробуйте еще раз.';
@@ -341,6 +329,74 @@ class EventsController
         }
 
         Helper::redirect('events/create');
+    }
+
+    /**
+     * Оплата размещения мероприятия, одобренного модератором
+     */
+    public function pay()
+    {
+        if (!Helper::isLoggedIn()) {
+            Helper::redirect('auth/login');
+            return;
+        }
+        Helper::checkProfileBlocked();
+
+        $userId = (int)Helper::getUserId();
+        $eventId = (int)($_GET['id'] ?? 0);
+        $event = $this->eventModel->getById($eventId);
+        if (!$event || (int)$event['user_id'] !== $userId) {
+            $_SESSION['error_message'] = 'Мероприятие не найдено';
+            Helper::redirect('events');
+            return;
+        }
+
+        // Деньги уже получены, а мероприятие не опубликовано — публикуем, повторно не берём
+        if ($event['status'] === 'awaiting_payment' && PaymentService::findForEvent($eventId, ['paid'])) {
+            if ($this->eventModel->publishPaid($eventId)) {
+                EventNotifier::announce($eventId);
+            }
+            $event = $this->eventModel->getById($eventId);
+        }
+
+        $payment = PaymentService::findForEvent($eventId, ['pending', 'failed']);
+        $amount = $payment ? (float)$payment['amount'] : (float)Event::publishPrice();
+        $error = null;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && Event::isPayable($event)) {
+            if (($_POST['payment_agree'] ?? '') !== '1') {
+                $error = 'Подтвердите оплату: нажмите «СОГЛАСЕН ОПЛАТИТЬ».';
+            } else {
+                if (!$payment && $amount > 0) {
+                    $payer = $this->userModel->findById($userId);
+                    $paymentId = PaymentService::createPending([
+                        'kind' => 'event',
+                        'event_id' => $eventId,
+                        'user_id' => $userId,
+                        'payer_email' => $payer['email'] ?? '',
+                        'payer_name' => $payer['full_name'] ?? null,
+                        'description' => 'Размещение мероприятия «' . $event['title'] . '»',
+                        'amount' => $amount,
+                    ]);
+                    $payment = $paymentId ? PaymentService::find($paymentId) : null;
+                }
+                if (!$payment) {
+                    $error = 'Не удалось создать заказ на оплату. Попробуйте позже.';
+                } elseif (VtbPayment::enabled()) {
+                    Helper::redirect('payments/pay?id=' . (int)$payment['id']);
+                    return;
+                }
+            }
+        }
+
+        View::render('events/pay', [
+            'event' => $event,
+            'amount' => $amount,
+            'canPay' => Event::isPayable($event) && !($payment && !VtbPayment::enabled()),
+            // Без онлайн-оплаты заказ подтверждает администратор
+            'awaitingManual' => $payment && !VtbPayment::enabled(),
+            'error' => $error,
+        ]);
     }
 
     /**
@@ -375,10 +431,25 @@ class EventsController
             return;
         }
 
+        if ($this->isResubmitBlocked($event)) {
+            Helper::redirect('events/create');
+            return;
+        }
+
         View::render('events/edit', [
             'event' => $event,
             'isMobile' => View::isMobile()
         ]);
+    }
+
+    /**
+     * Правка ранее отклонённого мероприятия отправляет его на модерацию снова —
+     * во время паузы после отказов это недоступно.
+     */
+    private function isResubmitBlocked(array $event): bool
+    {
+        return $event['status'] === 'rejected'
+            && $this->eventModel->submissionBlockNotice($event['user_id']) !== null;
     }
 
     /**
@@ -406,9 +477,12 @@ class EventsController
             return;
         }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            // Оплата публикации: при EVENT_PUBLISH_PAYMENT_ENABLED === true — проверка оплаты на EVENT_PUBLISH_PRICE_KZT; пока false — правки бесплатны.
+        if ($this->isResubmitBlocked($event)) {
+            Helper::redirect('events/create');
+            return;
+        }
 
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Формируем полный адрес из отдельных полей
             $city = trim($_POST['city'] ?? '');
             $street = trim($_POST['street'] ?? '');

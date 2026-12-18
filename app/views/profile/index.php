@@ -429,6 +429,8 @@ ob_start();
                                 <?php if ($hasActiveEvent): ?>
                                     <?php if (($userEvent['status'] ?? '') === 'pending'): ?>
                                         <span class="badge bg-warning text-dark ms-auto me-2">На модерации</span>
+                                    <?php elseif (($userEvent['status'] ?? '') === 'awaiting_payment'): ?>
+                                        <span class="badge bg-primary ms-auto me-2">Ждёт оплаты</span>
                                     <?php else: ?>
                                         <span class="badge bg-info ms-auto me-2">Активно</span>
                                     <?php endif; ?>
@@ -448,7 +450,9 @@ ob_start();
                                 <?php
                                 $eventStatus = $userEvent['status'] ?? 'pending';
                                 $eventAlertClass = $eventStatus === 'pending' ? 'alert-warning' : 'alert-info';
-                                $eventStatusLabel = $eventStatus === 'pending' ? 'На модерации' : 'Активное мероприятие';
+                                $eventStatusLabel = $eventStatus === 'pending'
+                                    ? 'На модерации'
+                                    : ($eventStatus === 'awaiting_payment' ? 'Одобрено, ждёт оплаты' : 'Активное мероприятие');
                                 ?>
                                 <div class="alert <?= $eventAlertClass ?> d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-0">
                                     <div class="mb-2 mb-md-0">
@@ -468,6 +472,11 @@ ob_start();
                                         <?php endif; ?>
                                     </div>
                                     <div class="d-flex gap-2 justify-content-end">
+                                        <?php if ($eventStatus === 'awaiting_payment'): ?>
+                                            <a href="<?= BASE_URL ?>events/pay?id=<?= (int)$userEvent['id'] ?>" class="btn btn-sm btn-success">
+                                                <i class="bi bi-credit-card"></i> Оплатить и разместить мероприятие
+                                            </a>
+                                        <?php endif; ?>
                                         <a href="<?= BASE_URL ?>events/delete?id=<?= $userEvent['id'] ?>"
                                             class="btn btn-sm btn-danger"
                                             style="color: white;"
@@ -965,6 +974,8 @@ ob_start();
                                 Название: <?= Helper::escape($userEvent['title']) ?>
                                 <?php if (($userEvent['status'] ?? '') === 'pending'): ?>
                                     <br><small class="text-muted">Статус: на модерации</small>
+                                <?php elseif (($userEvent['status'] ?? '') === 'awaiting_payment'): ?>
+                                    <br><small class="text-muted">Статус: одобрено, ждёт оплаты</small>
                                 <?php endif; ?>
                             </p>
                         </div>

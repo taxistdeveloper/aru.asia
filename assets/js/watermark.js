@@ -30,6 +30,11 @@
         ('ontouchstart' in window) ||
         (navigator.maxTouchPoints && navigator.maxTouchPoints > 0)
     );
+    // Телефоны и планшеты (но не ноутбуки с сенсорным экраном и мышью)
+    var isMobileDevice = isTouchDevice && (
+        typeof window.matchMedia !== 'function' ||
+        window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    );
 
     function isEditableTarget(el) {
         if (!el || el.nodeType !== 1) return false;
@@ -83,6 +88,11 @@
                 };
                 homeBtn.addEventListener('touchstart', markHomeNav, { passive: true });
                 homeBtn.addEventListener('pointerdown', markHomeNav);
+                // Жест прерван (прокрутка, системный жест) — перехода не будет, снимаем шторку
+                homeBtn.addEventListener('pointercancel', function() {
+                    isNavigatingHome = false;
+                    if (!document.hidden) hideShield();
+                });
                 homeBtn.addEventListener('click', function(e) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -218,19 +228,6 @@
             }
         }, true);
 
-        function isNativePickerActive() {
-            var active = document.activeElement;
-            if (!active) return false;
-            if (active.tagName === 'SELECT') return true;
-            if (active.tagName === 'INPUT') {
-                var t = (active.type || '').toLowerCase();
-                if (t === 'file' || t === 'date' || t === 'time' || t === 'datetime-local') {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         function scheduleFocusHide() {
             if (focusHideTimer) {
                 clearTimeout(focusHideTimer);
@@ -251,13 +248,10 @@
                     focusHideTimer = null;
                 }
                 showShield(0, 'Вернитесь на страницу, чтобы продолжить');
-            } else if (!shieldLockedByShortcut && !isNavigatingHome) {
+            } else if (!shieldLockedByShortcut) {
+                isNavigatingHome = false;
                 scheduleFocusHide();
             }
-        });
-
-        window.addEventListener('pagehide', function() {
-            showShield(0, 'Вернитесь на страницу, чтобы продолжить');
         });
 
         window.addEventListener('pageshow', function() {
@@ -266,8 +260,9 @@
         });
 
         window.addEventListener('blur', function() {
-            // На мобильных не закрываем экран при открытии нативного списка <select> или выбора файла
-            if (isTouchDevice && isNativePickerActive()) {
+            // На мобильных blur приходит от клавиатуры, уведомлений, системных окон и iframe,
+            // а парный focus — не всегда, и шторка зависала. Сворачивание ловит visibilitychange.
+            if (isMobileDevice) {
                 return;
             }
             if (focusHideTimer) {
@@ -279,6 +274,7 @@
 
         window.addEventListener('focus', function() {
             if (!document.hidden && !shieldLockedByShortcut) {
+                isNavigatingHome = false;
                 scheduleFocusHide();
             }
         });

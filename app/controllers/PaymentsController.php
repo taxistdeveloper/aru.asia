@@ -54,6 +54,15 @@ class PaymentsController
                 return;
             }
         }
+        // Мероприятие — тоже, и только пока его дата не прошла
+        if ($payment['kind'] === 'event' && in_array($payment['status'], ['pending', 'failed'], true)) {
+            $event = (new Event())->findById((int)$payment['event_id']);
+            if (!$event || !Event::isPayable($event)) {
+                $_SESSION['error_message'] = 'Оплатить можно мероприятие, которое одобрил модератор и дата которого не прошла.';
+                Helper::redirect(Helper::isLoggedIn() ? 'profile' : '');
+                return;
+            }
+        }
         $res = PaymentService::startBankPayment((int)$payment['id']);
         if (!$res['ok']) {
             if (!empty($res['paid'])) {

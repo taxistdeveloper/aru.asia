@@ -125,6 +125,7 @@ class Router
         $this->routes['events'] = ['controller' => 'Events', 'method' => 'index'];
         $this->routes['events/create'] = ['controller' => 'Events', 'method' => 'create'];
         $this->routes['events/store'] = ['controller' => 'Events', 'method' => 'store'];
+        $this->routes['events/pay'] = ['controller' => 'Events', 'method' => 'pay'];
         $this->routes['events/edit'] = ['controller' => 'Events', 'method' => 'edit'];
         $this->routes['events/update'] = ['controller' => 'Events', 'method' => 'update'];
         $this->routes['events/delete'] = ['controller' => 'Events', 'method' => 'delete'];

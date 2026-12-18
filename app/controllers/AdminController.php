@@ -668,11 +668,14 @@ class AdminController
 
             if ($eventId && $adminId) {
                 $event = $this->eventModel->getById($eventId);
-                if ($event && $this->eventModel->approve($eventId, $adminId)) {
+                $newStatus = $event ? $this->eventModel->approve($eventId, $adminId) : null;
+                if ($newStatus) {
                     ActivityLogger::info('admin.event_approve', 'Мероприятие одобрено', 'event', $eventId, null, $event['user_id'] ?? null);
-                    // Отправляем уведомление пользователю
-                    $this->sendEventNotification($event['user_id'], $eventId, 'approved');
-                    $_SESSION['success_message'] = 'Мероприятие одобрено';
+                    // Уведомляем организатора: если нужна оплата — со ссылкой на неё
+                    EventNotifier::approved($this->eventModel->getById($eventId), (int)$adminId);
+                    $_SESSION['success_message'] = $newStatus === 'approved'
+                        ? 'Мероприятие одобрено и опубликовано'
+                        : 'Мероприятие одобрено. Организатору отправлена ссылка на оплату — публикация выйдет после оплаты.';
                 } else {
                     $_SESSION['error_message'] = 'Ошибка при одобрении мероприятия';
                 }
@@ -691,16 +694,16 @@ class AdminController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $eventId = $_POST['event_id'] ?? 0;
-            $reason = $_POST['rejection_reason'] ?? '';
+            $reason = trim($_POST['rejection_reason'] ?? '');
             $adminId = Helper::getAdminId();
 
             if ($eventId && $adminId && !empty($reason)) {
                 $event = $this->eventModel->getById($eventId);
-                if ($event && $this->eventModel->reject($eventId, $adminId, $reason)) {
-                    ActivityLogger::warning('admin.event_reject', 'Мероприятие отклонено', 'event', $eventId, null, $event['user_id'] ?? null);
+                if ($event && $this->eventModel->reject($eventId)) {
+                    ActivityLogger::warning('admin.event_reject', 'Мероприятие отклонено и удалено', 'event', $eventId, ['reason' => $reason], $event['user_id'] ?? null);
                     // Отправляем уведомление пользователю
-                    $this->sendEventNotification($event['user_id'], $eventId, 'rejected', $reason);
-                    $_SESSION['success_message'] = 'Мероприятие отклонено';
+                    $this->sendEventRejection($event, $reason);
+                    $_SESSION['success_message'] = 'Мероприятие отклонено и удалено. Причина отправлена организатору.';
                 } else {
                     $_SESSION['error_message'] = 'Ошибка при отклонении мероприятия';
                 }
@@ -919,18 +922,17 @@ class AdminController
     }
 
     /**
-     * Отправляет уведомление пользователю о статусе мероприятия
+     * Отправляет организатору причину отклонения мероприятия
      */
-    private function sendEventNotification($userId, $eventId, $status, $reason = null)
+    private function sendEventRejection(array $event, $reason)
     {
+        // Отклонённое мероприятие к этому моменту уже удалено из базы
+        $userId = $event['user_id'];
         $messageModel = new Message();
-        $event = $this->eventModel->getById($eventId);
 
-        if ($status === 'approved') {
-            $message = "Ваше мероприятие \"{$event['title']}\" успешно одобрено и теперь отображается на сайте!";
-        } else {
-            $message = "Ваше мероприятие \"{$event['title']}\" было отклонено.\n\nПричина: {$reason}\n\nПожалуйста, исправьте указанные ошибки и создайте мероприятие заново.";
-        }
+        $message = "Ваше мероприятие \"{$event['title']}\" было отклонено.\n\nПричина: {$reason}\n\n"
+            . ($this->eventModel->submissionBlockNotice($userId)
+                ?? 'Пожалуйста, исправьте указанные ошибки и создайте мероприятие заново.');
 
         // Отправляем сообщение от админа БЕЗ привязки к event_id,
         // чтобы оно отображалось в "Уведомлениях от администратора"
@@ -939,20 +941,7 @@ class AdminController
 
         // Отправляем push-уведомление пользователю
         $pushService = new PushNotificationService();
-        $title = $status === 'approved' ? 'Мероприятие одобрено' : 'Мероприятие отклонено';
-        $pushService->sendAdminNotification($userId, $title, $message);
-
-        // Если мероприятие одобрено, отправляем push-уведомления всем пользователям в радиусе
-        if ($status === 'approved' && $event['latitude'] && $event['longitude']) {
-            $pushService->sendNewEventNotification(
-                $eventId,
-                $event['title'],
-                $event['location'],
-                $event['latitude'],
-                $event['longitude'],
-                RADIUS_KM
-            );
-        }
+        $pushService->sendAdminNotification($userId, 'Мероприятие отклонено', $message);
     }
 
     /**

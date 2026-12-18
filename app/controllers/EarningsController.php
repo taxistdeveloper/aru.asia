@@ -203,7 +203,7 @@ class EarningsController
             SELECT id, title, photo, status, event_date,
                    (status = 'approved' AND event_date >= NOW()) AS is_live
             FROM events
-            WHERE user_id = :uid AND status IN ('approved', 'pending')
+            WHERE user_id = :uid AND status IN ('approved', 'awaiting_payment', 'pending')
             ORDER BY is_live DESC, event_date DESC
             LIMIT 1
         ");
@@ -230,7 +230,7 @@ class EarningsController
                 $pubs[] = [
                     'type' => 'Мероприятие',
                     'image' => !empty($ev['photo']) ? UPLOAD_DIR . 'photos/' . $ev['photo'] : null,
-                    'state' => (int)$ev['is_live'] === 1 ? 'live' : ($ev['status'] === 'pending' ? 'pending' : 'finished'),
+                    'state' => (int)$ev['is_live'] === 1 ? 'live' : (in_array($ev['status'], ['pending', 'awaiting_payment'], true) ? $ev['status'] : 'finished'),
                     'until' => $ev['event_date'],
                 ];
             }

@@ -108,6 +108,12 @@ class PartnerSchema
             if (stripos($adStatusType, 'enum(') === 0 && strpos($adStatusType, "'approved'") === false) {
                 $db->exec('ALTER TABLE ads MODIFY status ' . substr($adStatusType, 0, -1) . ",'approved') DEFAULT 'pending'");
             }
+            // Мероприятия: 'approved' значит «опубликовано», поэтому ожидание оплаты — отдельный статус
+            $eventStatus = $db->query("SHOW COLUMNS FROM events LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+            $eventStatusType = (string)($eventStatus['Type'] ?? '');
+            if (stripos($eventStatusType, 'enum(') === 0 && strpos($eventStatusType, "'awaiting_payment'") === false) {
+                $db->exec('ALTER TABLE events MODIFY status ' . substr($eventStatusType, 0, -1) . ",'awaiting_payment') DEFAULT 'pending'");
+            }
             if (!self::columnExists($db, 'ads', 'pay_token')) {
                 $db->exec("ALTER TABLE ads ADD COLUMN pay_token VARCHAR(64) NULL DEFAULT NULL");
             }
@@ -117,6 +123,17 @@ class PartnerSchema
                 $db->exec("
                     CREATE TABLE IF NOT EXISTS ad_rejection_limits (
                         email VARCHAR(191) NOT NULL PRIMARY KEY,
+                        rejections INT UNSIGNED NOT NULL DEFAULT 0,
+                        blocked_until DATETIME NULL DEFAULT NULL
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                ");
+            }
+
+            // Мероприятия: то же самое, но по аккаунту организатора
+            if (!self::tableExists($db, 'event_rejection_limits')) {
+                $db->exec("
+                    CREATE TABLE IF NOT EXISTS event_rejection_limits (
+                        user_id INT UNSIGNED NOT NULL PRIMARY KEY,
                         rejections INT UNSIGNED NOT NULL DEFAULT 0,
                         blocked_until DATETIME NULL DEFAULT NULL
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

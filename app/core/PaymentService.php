@@ -4,7 +4,7 @@
  * ОПЛАТЫ И ЧЕКИ
  *
  * Поток:
- *  Реклама: сначала модерация, затем оплата (ads/pay); после подтверждения оплаты реклама активируется.
+ *  Сначала модерация, затем оплата (ads/pay, events/pay); после подтверждения оплаты публикация выходит сама.
  *
  *  1. Пользователь нажимает «СОГЛАСЕН ОПЛАТИТЬ» → createPending() (статус pending, фиксируем согласие, IP, время).
  *  2. Администратор в «Оплаты и чеки» нажимает «Оплата получена» → confirm():
@@ -164,16 +164,28 @@ class PaymentService
     /** Последняя оплата по заявке на рекламу (любая из её строк) в одном из статусов. */
     public static function findForAds(array $adIds, array $statuses): ?array
     {
-        if (!$adIds || !$statuses) {
+        return self::findLatest('ad', $adIds, $statuses);
+    }
+
+    /** Последняя оплата по мероприятию в одном из статусов. */
+    public static function findForEvent(int $eventId, array $statuses): ?array
+    {
+        return self::findLatest('event', [$eventId], $statuses);
+    }
+
+    private static function findLatest(string $kind, array $ids, array $statuses): ?array
+    {
+        if (!$ids || !$statuses) {
             return null;
         }
+        $column = $kind === 'ad' ? 'ad_id' : 'event_id';
         $stmt = self::db()->prepare("
-            SELECT * FROM payments WHERE kind = 'ad'
-              AND ad_id IN (" . implode(',', array_fill(0, count($adIds), '?')) . ")
+            SELECT * FROM payments WHERE kind = ?
+              AND {$column} IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
               AND status IN (" . implode(',', array_fill(0, count($statuses), '?')) . ")
             ORDER BY id DESC LIMIT 1
         ");
-        $stmt->execute(array_merge(array_map('intval', array_values($adIds)), array_values($statuses)));
+        $stmt->execute(array_merge([$kind], array_map('intval', array_values($ids)), array_values($statuses)));
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
@@ -265,6 +277,15 @@ class PaymentService
             }
         }
 
+        $eventPublished = false;
+        if ($payment['kind'] === 'event' && !empty($payment['event_id'])) {
+            try {
+                $eventPublished = (new Event())->publishPaid((int)$payment['event_id']);
+            } catch (Throwable $e) {
+                error_log("PaymentService: мероприятие #{$payment['event_id']} не опубликовано: " . $e->getMessage());
+            }
+        }
+
         // Экземпляр 3 — архив (файл в папке ГГГГ/ММ-Месяц)
         $html = self::renderReceiptHtml($payment);
         $relPath = self::archiveRelativePath($payment);
@@ -321,6 +342,11 @@ class PaymentService
             ActivityLogger::info('payment.confirm', 'Оплата подтверждена, чек выдан', 'payment', $id, [
                 'receipt' => $receiptNumber, 'email' => $emailSent, 'message' => $messageSent, 'via' => $via,
             ]);
+        }
+
+        // Рассылка соседям — последней, чтобы не задерживать чек
+        if ($eventPublished) {
+            EventNotifier::announce((int)$payment['event_id']);
         }
 
         return ['ok' => true, 'error' => null, 'email' => $emailSent, 'message' => $messageSent, 'receipt' => $receiptNumber];

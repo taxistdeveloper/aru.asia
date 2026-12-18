@@ -4,6 +4,23 @@
  * СОЗДАНИЕ МЕРОПРИЯТИЯ
  */
 
+// Пауза после отказов модератора: вместо формы показываем, когда можно подать снова
+if (!empty($blockNotice)) {
+    ob_start();
+    ?>
+    <div class="container mt-4" style="max-width: 800px;">
+        <h2 class="mb-4">Создать мероприятие</h2>
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-clock-history"></i> <?= Helper::escape($blockNotice) ?>
+        </div>
+    </div>
+    <?php
+    $content = ob_get_clean();
+    $title = 'Создать мероприятие';
+    include __DIR__ . '/../layout.php';
+    return;
+}
+
 ob_start();
 
 $eventPublishPrice = defined('EVENT_PUBLISH_PRICE_KZT') ? (int) EVENT_PUBLISH_PRICE_KZT : 500;
@@ -1065,11 +1082,17 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-lg" id="event-create-submit-btn">
-                    <i class="bi bi-credit-card"></i> Создать мероприятие
+                    <i class="bi bi-send"></i> Отправить на модерацию
                 </button>
                 <a href="<?= BASE_URL ?>events" class="btn btn-outline-secondary btn-lg">
                     Отмена
                 </a>
+                <small class="text-muted d-block mt-2">
+                    Сначала мероприятие проверит модератор.
+                    <?php if (Event::publishPrice() > 0): ?>
+                        Оплата размещения (<?= number_format(Event::publishPrice(), 0, ',', ' ') ?> ₸) — только после одобрения.
+                    <?php endif; ?>
+                </small>
             </div>
         </div>
     </form>
@@ -3503,14 +3526,6 @@ out skel qt;`;
         });
     }
 </script>
-
-<?php
-$paymentFormSelector = '.event-create-form';
-$paymentTitle = 'Размещение мероприятия';
-$paymentAmountKzt = $eventPublishPrice;
-$paymentRefundText = 'После подтверждения выхода рекламы и запуска трансляции возврат денежных средств не осуществляется, за исключением случаев, предусмотренных законодательством.';
-include __DIR__ . '/../partials/payment_consent_modal.php';
-?>
 
 <?php
 $content = ob_get_clean();

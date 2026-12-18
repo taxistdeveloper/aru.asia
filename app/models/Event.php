@@ -7,10 +7,12 @@
 
 class Event {
     private $db;
+    private $rejectionLimit;
     private static $currencyColumnReady = false;
 
     public function __construct() {
         $this->db = Database::getInstance()->getConnection();
+        $this->rejectionLimit = new RejectionLimit($this->db, 'event_rejection_limits', 'user_id');
         $this->ensureCurrencyColumn();
         DemoEvents::ensureSchema($this->db);
     }
@@ -135,14 +137,14 @@ class Event {
     }
 
     /**
-     * Получает текущее мероприятие пользователя (ожидает модерации или одобрено)
+     * Получает текущее мероприятие пользователя (ожидает модерации, оплаты или опубликовано)
      */
     public function getByUserId($userId) {
         $sql = "SELECT * FROM events
                 WHERE user_id = :user_id
                 AND event_date >= NOW()
-                AND status IN ('pending', 'approved')
-                ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 END,
+                AND status IN ('pending', 'awaiting_payment', 'approved')
+                ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'awaiting_payment' THEN 1 ELSE 2 END,
                          created_at DESC
                 LIMIT 1";
         $stmt = $this->db->prepare($sql);
@@ -164,39 +166,90 @@ class Event {
         return $stmt->fetchAll();
     }
 
-    /**
-     * Одобряет мероприятие
-     */
-    public function approve($eventId, $moderatorId) {
-        $sql = "UPDATE events
-                SET status = 'approved',
-                    moderated_by = :moderator_id,
-                    moderated_at = NOW(),
-                    rejection_reason = NULL
-                WHERE id = :event_id";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            ':event_id' => $eventId,
-            ':moderator_id' => $moderatorId
-        ]);
+    /** Стоимость размещения (₸); 0 — публикация бесплатная */
+    public static function publishPrice(): int {
+        if (!defined('EVENT_PUBLISH_PAYMENT_ENABLED') || !EVENT_PUBLISH_PAYMENT_ENABLED) {
+            return 0;
+        }
+        return defined('EVENT_PUBLISH_PRICE_KZT') ? (int)EVENT_PUBLISH_PRICE_KZT : 500;
     }
 
     /**
-     * Отклоняет мероприятие
+     * Модератор одобряет мероприятие.
+     * Возвращает 'awaiting_payment' — ждёт оплаты, 'approved' — опубликовано (бесплатно или уже оплачено),
+     * null — нечего одобрять.
      */
-    public function reject($eventId, $moderatorId, $reason) {
-        $sql = "UPDATE events
-                SET status = 'rejected',
+    public function approve($eventId, $moderatorId): ?string {
+        $event = $this->getById($eventId);
+        if (!$event) {
+            return null;
+        }
+        $status = self::publishPrice() > 0 && !PaymentService::findForEvent((int)$eventId, ['paid'])
+            ? 'awaiting_payment'
+            : 'approved';
+        $stmt = $this->db->prepare("UPDATE events
+                SET status = :status,
                     moderated_by = :moderator_id,
                     moderated_at = NOW(),
-                    rejection_reason = :reason
-                WHERE id = :event_id";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
+                    rejection_reason = NULL
+                WHERE id = :event_id AND status = 'pending'");
+        $stmt->execute([
+            ':status' => $status,
             ':event_id' => $eventId,
-            ':moderator_id' => $moderatorId,
-            ':reason' => $reason
+            ':moderator_id' => $moderatorId
         ]);
+        if ($stmt->rowCount() === 0) {
+            return null;
+        }
+        $this->rejectionLimit->reset((int)$event['user_id']);
+        return $status;
+    }
+
+    /** Публикует одобренное мероприятие после оплаты. false — если оно не ждало оплаты. */
+    public function publishPaid(int $eventId): bool {
+        $stmt = $this->db->prepare("UPDATE events SET status = 'approved' WHERE id = :id AND status = 'awaiting_payment'");
+        $stmt->execute([':id' => $eventId]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /** Можно ли оплатить: одобрено модератором и ещё не прошло */
+    public static function isPayable(array $event): bool {
+        return $event['status'] === 'awaiting_payment' && strtotime($event['event_date']) > time();
+    }
+
+    /**
+     * Отклоняет мероприятие: удаляет его вместе с баннером и учитывает отказ.
+     * Причину организатор получает в уведомлении, в events она не хранится.
+     */
+    public function reject($eventId): bool {
+        $event = $this->getById($eventId);
+        if (!$event) {
+            return false;
+        }
+        $stmt = $this->db->prepare("DELETE FROM events WHERE id = :id AND status = 'pending'");
+        $stmt->execute([':id' => $eventId]);
+        if ($stmt->rowCount() === 0) {
+            return false;
+        }
+
+        if (!empty($event['photo'])) {
+            $photoPath = __DIR__ . '/../../uploads/photos/' . $event['photo'];
+            if (is_file($photoPath)) {
+                @unlink($photoPath);
+            }
+        }
+        $this->rejectionLimit->add((int)$event['user_id']);
+        return true;
+    }
+
+    /**
+     * Текст о паузе после отказов или null, если мероприятие подавать можно
+     */
+    public function submissionBlockNotice($userId): ?string {
+        $until = $this->rejectionLimit->blockedUntil((int)$userId);
+        return $until
+            ? 'Модератор отклонил мероприятие ' . RejectionLimit::MAX_REJECTIONS . " раза подряд. Подать новое можно после {$until}."
+            : null;
     }
 
     /**
@@ -342,7 +395,7 @@ class Event {
      * Не удаляет pending — они должны пройти модерацию
      */
     public function deleteExpired() {
-        $sql = "DELETE FROM events WHERE event_date < NOW() AND status IN ('approved', 'rejected') AND is_demo = 0";
+        $sql = "DELETE FROM events WHERE event_date < NOW() AND status IN ('approved', 'rejected', 'awaiting_payment') AND is_demo = 0";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute();
     }

@@ -793,7 +793,7 @@ $bodyClassAttr = !empty($resolvedBodyClasses)
     </script>
     <script src="<?= BASE_URL ?>assets/js/main.js?v=10"></script>
     <?php if (!empty($wmConfig['enabled'])): ?>
-        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=5"></script>
+        <script src="<?= BASE_URL ?>assets/js/watermark.js?v=6"></script>
     <?php endif; ?>
     <?php if (Helper::isLoggedIn()): ?>
         <script src="<?= BASE_URL ?>assets/js/push-notifications.js"></script>
