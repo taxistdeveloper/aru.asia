@@ -7,9 +7,172 @@
  *  - admin/payments/cancel        — отменить неоплаченную заявку
  *  - admin/receipts/view          — открыть/скачать чек из архива
  *  - receipts/view                — пользователь открывает свой чек
+ *  - payments/pay                 — переход на платёжную страницу ВТБК (повторно — после неуспешной оплаты)
+ *  - payments/success, payments/fail — возврат покупателя из банка (returnUrl / failUrl)
+ *  - payments/callback            — уведомление банка о статусе (адрес сообщается в RBS Support)
+ *  - admin/payments/refund        — возврат средств через банк (полный или частичный)
+ *  - admin/payments/sync          — перепроверить статус в банке вручную
  */
 class PaymentsController
 {
+    /** Отметить оплату как доступную текущему посетителю (гость, оформивший рекламу). */
+    public static function allowInSession(int $paymentId): void
+    {
+        $_SESSION['aru_payable'] = array_slice(array_unique(array_merge($_SESSION['aru_payable'] ?? [], [$paymentId])), -20);
+    }
+
+    private function canAccess(?array $payment): bool
+    {
+        if (!$payment) {
+            return false;
+        }
+        if (in_array((int)$payment['id'], array_map('intval', $_SESSION['aru_payable'] ?? []), true)) {
+            return true;
+        }
+        return Helper::isLoggedIn() && !empty($payment['user_id']) && (int)$payment['user_id'] === (int)Helper::getUserId();
+    }
+
+    public function pay()
+    {
+        $payment = PaymentService::find((int)($_GET['id'] ?? 0));
+        if (!$this->canAccess($payment)) {
+            $_SESSION['error_message'] = 'Заказ не найден';
+            Helper::redirect(Helper::isLoggedIn() ? 'profile' : '');
+            return;
+        }
+        if (!VtbPayment::enabled() || (float)$payment['amount'] <= 0) {
+            $_SESSION['error_message'] = 'Онлайн-оплата сейчас недоступна. Администратор свяжется с вами.';
+            Helper::redirect(Helper::isLoggedIn() ? 'profile' : '');
+            return;
+        }
+        $res = PaymentService::startBankPayment((int)$payment['id']);
+        if (!$res['ok']) {
+            if (!empty($res['paid'])) {
+                $this->renderResult(PaymentService::find((int)$payment['id']), null);
+                return;
+            }
+            $this->renderResult($payment, 'Не удалось открыть страницу оплаты: ' . $res['error']);
+            return;
+        }
+        header('Location: ' . $res['formUrl']);
+        exit;
+    }
+
+    /** returnUrl: банк возвращает покупателя с ?orderId=… */
+    public function success()
+    {
+        $this->handleReturn();
+    }
+
+    /** failUrl */
+    public function fail()
+    {
+        $this->handleReturn();
+    }
+
+    private function handleReturn(): void
+    {
+        $orderId = trim((string)($_GET['orderId'] ?? ''));
+        $payment = $orderId !== '' ? PaymentService::findByBankOrderId($orderId) : null;
+        if (!$payment) {
+            $this->renderResult(null, 'Заказ не найден. Если деньги списались — напишите нам, укажите дату и сумму оплаты.');
+            return;
+        }
+        // Статус берём только у банка, не из параметров URL
+        $sync = PaymentService::syncFromBank($payment);
+        $this->renderResult(PaymentService::find((int)$payment['id']), $sync['ok'] ? null : $sync['error']);
+    }
+
+    private function renderResult(?array $payment, ?string $error): void
+    {
+        if ($payment) {
+            self::allowInSession((int)$payment['id']);
+        }
+        View::render('payments/result', ['payment' => $payment, 'error' => $error]);
+    }
+
+    /**
+     * Callback-уведомление банка: ?mdOrder=…&orderNumber=…&operation=deposited|refunded|reversed|declinedByTimeout&status=1|0[&checksum=…]
+     * Ответ 200 — банк перестаёт повторять уведомление.
+     */
+    public function callback()
+    {
+        $query = $_GET ?: $_POST;
+        if (!VtbPayment::verifyCallback($query)) {
+            http_response_code(403);
+            echo 'BAD CHECKSUM';
+            return;
+        }
+        $orderId = trim((string)($query['mdOrder'] ?? ''));
+        $payment = $orderId !== '' ? PaymentService::findByBankOrderId($orderId) : null;
+        if (!$payment) {
+            ActivityLogger::info('payment.callback_unknown', 'Уведомление банка по неизвестному заказу', 'payment', null, [
+                'mdOrder' => mb_substr($orderId, 0, 64), 'orderNumber' => mb_substr((string)($query['orderNumber'] ?? ''), 0, 32),
+            ]);
+            http_response_code(200);
+            echo 'OK';
+            return;
+        }
+        $sync = PaymentService::syncFromBank($payment);
+        ActivityLogger::info('payment.callback', 'Уведомление банка о статусе', 'payment', (int)$payment['id'], [
+            'operation' => mb_substr((string)($query['operation'] ?? ''), 0, 32),
+            'status' => $sync['status'] ?? null,
+        ]);
+        if (!$sync['ok']) {
+            // 5xx — банк повторит уведомление позже
+            http_response_code(503);
+            echo 'RETRY';
+            return;
+        }
+        http_response_code(200);
+        echo 'OK';
+    }
+
+    public function adminRefund()
+    {
+        Helper::requireAdmin();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $amount = (float)str_replace([' ', ','], ['', '.'], (string)($_POST['amount'] ?? '0'));
+            $res = PaymentService::refund((int)($_POST['payment_id'] ?? 0), $amount, (int)Helper::getAdminId());
+            if ($res['ok']) {
+                $_SESSION['success_message'] = 'Возврат ' . number_format($res['amount'], 2, ',', ' ') . ' ₸ выполнен'
+                    . ($res['full'] ? ' (полный)' : ' (частичный)') . '. Не забудьте проверить чек возврата в онлайн-кассе.';
+            } else {
+                $_SESSION['error_message'] = 'Возврат не выполнен: ' . $res['error'];
+            }
+        }
+        $this->backToPayments();
+    }
+
+    public function adminSync()
+    {
+        Helper::requireAdmin();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $payment = PaymentService::find((int)($_POST['payment_id'] ?? 0));
+            if ($payment) {
+                $res = PaymentService::syncFromBank($payment);
+                if ($res['ok']) {
+                    $_SESSION['success_message'] = 'Статус в банке проверен: ' . $res['status'];
+                } else {
+                    $_SESSION['error_message'] = 'Не удалось проверить статус: ' . $res['error'];
+                }
+            }
+        }
+        $this->backToPayments();
+    }
+
+    private function backToPayments(): void
+    {
+        $q = [];
+        if (!empty($_POST['year'])) {
+            $q['year'] = (int)$_POST['year'];
+        }
+        if (!empty($_POST['month'])) {
+            $q['month'] = (int)$_POST['month'];
+        }
+        Helper::redirect('admin/payments' . ($q ? '?' . http_build_query($q) : ''));
+    }
+
     public function adminIndex()
     {
         Helper::requireAdmin();
@@ -26,7 +189,7 @@ class PaymentsController
         $receipts = ($year && $month >= 1 && $month <= 12) ? PaymentService::receiptsForMonth($year, $month) : [];
 
         View::render('admin/payments', [
-            'pending' => PaymentService::listByStatus('pending'),
+            'pending' => array_merge(PaymentService::listByStatus('pending'), PaymentService::listByStatus('failed')),
             'tree' => $tree,
             'year' => $year,
             'month' => $month,
@@ -70,7 +233,7 @@ class PaymentsController
     {
         Helper::requireAdmin();
         $payment = PaymentService::find((int)($_GET['id'] ?? 0));
-        if (!$payment || $payment['status'] !== 'paid') {
+        if (!$payment || !in_array($payment['status'], ['paid', 'refunded'], true)) {
             $_SESSION['error_message'] = 'Чек не найден';
             Helper::redirect('admin/payments');
             return;
@@ -85,7 +248,7 @@ class PaymentsController
             return;
         }
         $payment = PaymentService::find((int)($_GET['id'] ?? 0));
-        if (!$payment || $payment['status'] !== 'paid' || (int)$payment['user_id'] !== (int)Helper::getUserId()) {
+        if (!$payment || !in_array($payment['status'], ['paid', 'refunded'], true) || (int)$payment['user_id'] !== (int)Helper::getUserId()) {
             $_SESSION['error_message'] = 'Чек не найден';
             Helper::redirect('messages');
             return;

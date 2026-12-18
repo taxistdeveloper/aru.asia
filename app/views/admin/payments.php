@@ -42,6 +42,18 @@ ob_start();
 <div class="container-fluid">
     <h2 class="mb-4"><i class="bi bi-receipt"></i> Оплаты и чеки</h2>
 
+    <?php if (VtbPayment::enabled()): ?>
+        <div class="alert <?= VtbPayment::isTestMode() ? 'alert-warning' : 'alert-success' ?> py-2">
+            <i class="bi bi-bank"></i> Онлайн-оплата ВТБК включена:
+            <strong><?= VtbPayment::isTestMode() ? 'ТЕСТОВЫЙ режим (vtbkz.rbsuat.com) — реальные деньги не списываются' : 'БОЕВОЙ режим (payment.vtb.kz)' ?></strong>.
+            Callback для RBS: <code><?= Helper::escape(rtrim(BASE_URL, '/')) ?>/payments/callback</code>
+        </div>
+    <?php else: ?>
+        <div class="alert alert-secondary py-2">
+            <i class="bi bi-bank"></i> Онлайн-оплата ВТБК выключена (VTB_ENABLED) — оплаты подтверждаются вручную.
+        </div>
+    <?php endif; ?>
+
     <?php if (isset($_SESSION['success_message'])): ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <?= Helper::escape($_SESSION['success_message']) ?>
@@ -60,7 +72,7 @@ ob_start();
     <!-- Ожидают подтверждения оплаты -->
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <strong><i class="bi bi-hourglass-split"></i> Ожидают подтверждения оплаты</strong>
+            <strong><i class="bi bi-hourglass-split"></i> Ожидают оплаты / не прошли</strong>
             <span class="badge bg-warning text-dark"><?= count($pending) ?></span>
         </div>
         <div class="card-body p-0">
@@ -89,10 +101,31 @@ ob_start();
                                         <?= Helper::escape($p['payer_name'] ?: '—') ?><br>
                                         <small class="text-muted"><?= Helper::escape($p['payer_email']) ?></small>
                                     </td>
-                                    <td><?= Helper::escape($p['description']) ?></td>
-                                    <td><?= Helper::escape($objectLink($p)) ?></td>
+                                    <td>
+                                        <?= Helper::escape($p['description']) ?>
+                                        <?php if ($p['status'] === 'failed'): ?>
+                                            <br><span class="badge bg-danger">Оплата не прошла</span>
+                                            <small class="text-danger"><?= Helper::escape($p['bank_error'] ?? '') ?></small>
+                                        <?php elseif (!empty($p['bank_error'])): ?>
+                                            <br><small class="text-danger"><?= Helper::escape($p['bank_error']) ?></small>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?= Helper::escape($objectLink($p)) ?>
+                                        <?php if (!empty($p['bank_order_number'])): ?>
+                                            <br><small class="text-muted" title="Номер заказа в банке"><?= Helper::escape($p['bank_order_number']) ?></small>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-end fw-bold"><?= $fmt($p['amount']) ?> ₸</td>
                                     <td class="text-end text-nowrap">
+                                        <?php if (!empty($p['bank_order_id'])): ?>
+                                            <form method="POST" action="<?= BASE_URL ?>admin/payments/sync" class="d-inline">
+                                                <input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>">
+                                                <button type="submit" class="btn btn-outline-primary btn-sm" title="Проверить статус в банке">
+                                                    <i class="bi bi-arrow-repeat"></i>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
                                         <form method="POST" action="<?= BASE_URL ?>admin/payments/confirm" class="d-inline"
                                               onsubmit="return confirm('Подтвердить получение <?= $fmt($p['amount']) ?> ₸? Чек будет отправлен пользователю на email и в сообщения.');">
                                             <input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>">
@@ -192,7 +225,18 @@ ob_start();
                                                 <small class="text-muted"><?= Helper::escape($r['payer_email']) ?></small>
                                             </td>
                                             <td><?= Helper::escape($r['description']) ?><br><small class="text-muted"><?= Helper::escape($objectLink($r)) ?></small></td>
-                                            <td class="text-end fw-bold text-nowrap"><?= $fmt($r['amount']) ?> ₸</td>
+                                            <td class="text-end text-nowrap">
+                                                <span class="fw-bold"><?= $fmt($r['amount']) ?> ₸</span>
+                                                <br><small class="text-muted"><?= ($r['paid_via'] ?? '') === 'bank' ? 'карта (ВТБК)' : 'вручную' ?></small>
+                                                <?php if ((float)($r['refunded_amount'] ?? 0) > 0): ?>
+                                                    <br><span class="badge <?= $r['status'] === 'refunded' ? 'bg-danger' : 'bg-warning text-dark' ?>">
+                                                        возврат <?= number_format((float)$r['refunded_amount'], 2, ',', ' ') ?> ₸
+                                                    </span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($r['bank_order_number'])): ?>
+                                                    <br><small class="text-muted"><?= Helper::escape($r['bank_order_number']) ?></small>
+                                                <?php endif; ?>
+                                            </td>
                                             <td class="text-nowrap">
                                                 <span class="badge <?= $r['receipt_email_sent_at'] ? 'bg-success' : 'bg-danger' ?>" title="Email">
                                                     <i class="bi bi-envelope"></i>
@@ -210,6 +254,30 @@ ob_start();
                                                    href="<?= BASE_URL ?>admin/receipts/view?id=<?= (int)$r['id'] ?>&download=1">
                                                     <i class="bi bi-download"></i>
                                                 </a>
+                                                <?php $left = round((float)$r['amount'] - (float)($r['refunded_amount'] ?? 0), 2); ?>
+                                                <?php if (($r['paid_via'] ?? '') === 'bank' && $r['status'] === 'paid' && $left > 0): ?>
+                                                    <form method="POST" action="<?= BASE_URL ?>admin/payments/refund" class="d-inline-flex gap-1 mt-1"
+                                                          onsubmit="return confirm('Вернуть покупателю ' + this.amount.value + ' ₸ через банк? Операцию нельзя отменить.');">
+                                                        <input type="hidden" name="payment_id" value="<?= (int)$r['id'] ?>">
+                                                        <input type="hidden" name="year" value="<?= (int)$year ?>">
+                                                        <input type="hidden" name="month" value="<?= (int)$month ?>">
+                                                        <input type="number" name="amount" step="0.01" min="0.01" max="<?= $left ?>" value="<?= $left ?>"
+                                                               class="form-control form-control-sm" style="width: 100px;" title="Сумма возврата, ₸">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Возврат через банк">
+                                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                                <?php if (!empty($r['bank_order_id'])): ?>
+                                                    <form method="POST" action="<?= BASE_URL ?>admin/payments/sync" class="d-inline">
+                                                        <input type="hidden" name="payment_id" value="<?= (int)$r['id'] ?>">
+                                                        <input type="hidden" name="year" value="<?= (int)$year ?>">
+                                                        <input type="hidden" name="month" value="<?= (int)$month ?>">
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Сверить статус и возвраты с банком">
+                                                            <i class="bi bi-arrow-repeat"></i>
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

@@ -292,8 +292,9 @@ class AdController
         }
 
         // Фиксируем согласие на оплату — чек выдаётся после подтверждения оплаты администратором
+        $paymentId = null;
         if ($createdCount > 0 && $firstAdId) {
-            PaymentService::createPending([
+            $paymentId = PaymentService::createPending([
                 'kind' => 'ad',
                 'ad_id' => $firstAdId,
                 'user_id' => Helper::isLoggedIn() ? Helper::getUserId() : null,
@@ -307,6 +308,12 @@ class AdController
 
         if ($createdCount === $totalToCreate && $totalToCreate > 0) {
             ActivityLogger::info('ad.create', 'Заявка на рекламу отправлена', 'ad', null, ['count' => $createdCount, 'country' => $country]);
+            // Онлайн-оплата картой через ВТБК: сразу на платёжную страницу банка
+            if ($paymentId && $orderAmount > 0 && VtbPayment::enabled()) {
+                PaymentsController::allowInSession((int)$paymentId);
+                Helper::redirect('payments/pay?id=' . (int)$paymentId);
+                return;
+            }
             $_SESSION['success_message'] = 'Ваша реклама отправлена на модерацию. После подтверждения оплаты чек придёт на ваш email и в «Сообщения».';
             Helper::redirect('profile');
         } else {

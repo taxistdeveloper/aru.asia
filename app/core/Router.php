@@ -172,6 +172,13 @@ class Router
         $this->routes['admin/payments/cancel'] = ['controller' => 'Payments', 'method' => 'adminCancel'];
         $this->routes['admin/receipts/view'] = ['controller' => 'Payments', 'method' => 'adminReceipt'];
         $this->routes['receipts/view'] = ['controller' => 'Payments', 'method' => 'userReceipt'];
+        $this->routes['admin/payments/refund'] = ['controller' => 'Payments', 'method' => 'adminRefund'];
+        $this->routes['admin/payments/sync'] = ['controller' => 'Payments', 'method' => 'adminSync'];
+        // Интернет-эквайринг ВТБК
+        $this->routes['payments/pay'] = ['controller' => 'Payments', 'method' => 'pay'];
+        $this->routes['payments/success'] = ['controller' => 'Payments', 'method' => 'success'];
+        $this->routes['payments/fail'] = ['controller' => 'Payments', 'method' => 'fail'];
+        $this->routes['payments/callback'] = ['controller' => 'Payments', 'method' => 'callback'];
 
         // Панель менеджера
         $this->routes['manager'] = ['controller' => 'Manager', 'method' => 'index'];

@@ -318,7 +318,7 @@ class EventsController
                 $newEventId = (int)Database::getInstance()->getConnection()->lastInsertId();
                 ActivityLogger::info('event.create', 'Мероприятие отправлено на модерацию', 'event', $newEventId ?: null);
                 $payer = (new User())->findById($userId);
-                PaymentService::createPending([
+                $paymentId = PaymentService::createPending([
                     'kind' => 'event',
                     'event_id' => $newEventId ?: null,
                     'user_id' => $userId,
@@ -327,6 +327,11 @@ class EventsController
                     'description' => 'Размещение мероприятия «' . $title . '»',
                     'amount' => defined('EVENT_PUBLISH_PRICE_KZT') ? (int)EVENT_PUBLISH_PRICE_KZT : 500,
                 ]);
+                if ($paymentId && defined('EVENT_PUBLISH_PAYMENT_ENABLED') && EVENT_PUBLISH_PAYMENT_ENABLED && VtbPayment::enabled()) {
+                    PaymentsController::allowInSession((int)$paymentId);
+                    Helper::redirect('payments/pay?id=' . (int)$paymentId);
+                    return;
+                }
                 $_SESSION['success_message'] = 'Ваше мероприятие отправлено на модерацию. После подтверждения оплаты чек придёт на ваш email и в «Сообщения».';
                 Helper::redirect('events');
             } else {
