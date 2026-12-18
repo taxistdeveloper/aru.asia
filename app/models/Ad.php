@@ -256,39 +256,113 @@ class Ad {
     }
 
     /**
-     * Одобряет рекламу
+     * Все записи одной заявки: при выборе нескольких городов создаётся по строке на город
+     * с общим баннером, а полная сумма записана только в одной из них.
      */
-    public function approve($adId) {
-        $sql = "UPDATE ads
-                SET status = 'active'
-                WHERE id = :id";
-
-        $stmt = $this->db->prepare($sql);
-        $ok = $stmt->execute([':id' => $adId]);
-
-        if ($ok) {
-            $ad = $this->findById($adId);
-            if ($ad) {
-                PartnerReferral::creditFromAd($ad);
-            }
+    public function getApplication(array $ad): array {
+        if (empty($ad['image_path'])) {
+            return [$ad];
         }
+        $stmt = $this->db->prepare("SELECT * FROM ads
+                WHERE image_path = :image AND LOWER(advertiser_email) = LOWER(:email)
+                ORDER BY id");
+        $stmt->execute([':image' => $ad['image_path'], ':email' => $ad['advertiser_email']]);
+        return $stmt->fetchAll() ?: [$ad];
+    }
 
-        return $ok;
+    /** Сумма к оплате по всей заявке */
+    public static function applicationAmount(array $application): float {
+        return (float)array_sum(array_column($application, 'paid_amount'));
     }
 
     /**
-     * Отклоняет рекламу с причиной отказа
+     * Модератор одобряет заявку целиком (все города).
+     * Возвращает 'approved' — ждёт оплаты, 'active' — оплата не нужна или уже получена, null — нечего одобрять.
+     */
+    public function approve($adId): ?string {
+        $ad = $this->findById($adId);
+        if (!$ad || $ad['status'] !== 'pending') {
+            return null;
+        }
+        $application = $this->getApplication($ad);
+
+        $stmt = $this->db->prepare("UPDATE ads SET status = 'approved', rejection_reason = NULL, pay_token = :token
+                WHERE id = :id AND status = 'pending'");
+        $token = bin2hex(random_bytes(24));
+        $changed = 0;
+        foreach ($application as $row) {
+            $stmt->execute([':token' => $token, ':id' => $row['id']]);
+            $changed += $stmt->rowCount();
+        }
+        if ($changed === 0) {
+            return null;
+        }
+
+        if (self::applicationAmount($application) <= 0 || PaymentService::findForAds(array_column($application, 'id'), ['paid'])) {
+            $this->activateApplication((int)$adId);
+            return 'active';
+        }
+        return 'approved';
+    }
+
+    /**
+     * Запускает показ одобренной заявки после оплаты и начисляет комиссию партнёру.
+     * Заявки, не прошедшие модерацию, не активируются.
+     */
+    public function activateApplication(int $adId): bool {
+        $ad = $this->findById($adId);
+        if (!$ad) {
+            return false;
+        }
+        $this->shiftStartToToday($ad);
+
+        $stmt = $this->db->prepare("UPDATE ads SET status = 'active' WHERE id = :id AND status = 'approved'");
+        $activated = false;
+        foreach ($this->getApplication($ad) as $row) {
+            $stmt->execute([':id' => $row['id']]);
+            if ($stmt->rowCount() > 0) {
+                $activated = true;
+                PartnerReferral::creditFromAd($row);
+            }
+        }
+        return $activated;
+    }
+
+    /**
+     * Если за время модерации и оплаты дата начала прошла, сдвигает период показа на сегодня,
+     * сохраняя его длительность, — чтобы не сгорали оплаченные дни.
+     */
+    public function shiftStartToToday(array $ad): void {
+        $stmt = $this->db->prepare("UPDATE ads
+                SET end_date = DATE_ADD(end_date, INTERVAL :days DAY), start_date = DATE_ADD(start_date, INTERVAL :days2 DAY)
+                WHERE id = :id AND status = 'approved'");
+        $today = new DateTime('today');
+        foreach ($this->getApplication($ad) as $row) {
+            $start = (new DateTime($row['start_date']))->setTime(0, 0);
+            if ($start < $today) {
+                $days = (int)$start->diff($today)->days;
+                $stmt->execute([':days' => $days, ':days2' => $days, ':id' => $row['id']]);
+            }
+        }
+    }
+
+    /**
+     * Отклоняет заявку целиком (все города) с причиной отказа
      */
     public function reject($adId, $reason = null) {
-        $sql = "UPDATE ads
+        $ad = $this->findById($adId);
+        if (!$ad) {
+            return false;
+        }
+        $stmt = $this->db->prepare("UPDATE ads
                 SET status = 'rejected', rejection_reason = :reason
-                WHERE id = :id";
-
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            ':id' => $adId,
-            ':reason' => $reason
-        ]);
+                WHERE id = :id AND status = 'pending'");
+        $changed = 0;
+        foreach ($this->getApplication($ad) as $row) {
+            $stmt->execute([':id' => $row['id'], ':reason' => $reason]);
+            $changed += $stmt->rowCount();
+        }
+        return $changed > 0;
     }
 
     /**
@@ -304,44 +378,41 @@ class Ad {
             return false;
         }
 
-        // Удаляем файл изображения, если он существует
-        if (!empty($ad['image_path'])) {
+        return $this->remove($ad);
+    }
+
+    /**
+     * Неоплаченная заявка удаляется целиком: сумма записана в одной из строк,
+     * и без неё остальные города остались бы без оплаты.
+     */
+    private function remove(array $ad): bool {
+        $unpaid = ['pending', 'approved'];
+        $application = $this->getApplication($ad);
+        $stmt = $this->db->prepare("DELETE FROM ads WHERE id = :id");
+        $deleted = 0;
+        foreach ($application as $row) {
+            $sameUnpaid = in_array($ad['status'], $unpaid, true) && in_array($row['status'], $unpaid, true);
+            if ((int)$row['id'] === (int)$ad['id'] || $sameUnpaid) {
+                $stmt->execute([':id' => $row['id']]);
+                $deleted += $stmt->rowCount();
+            }
+        }
+
+        // Баннер общий для всех городов — удаляем файл вместе с последней записью
+        if (!empty($ad['image_path']) && $deleted >= count($application)) {
             $imagePath = __DIR__ . '/../../uploads/ads/' . $ad['image_path'];
             if (file_exists($imagePath)) {
                 @unlink($imagePath);
             }
         }
-
-        // Удаляем запись из базы данных
-        $sql = "DELETE FROM ads WHERE id = :id AND advertiser_email = :email";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            ':id' => $adId,
-            ':email' => $userEmail
-        ]);
+        return $deleted > 0;
     }
 
     /**
      * Удаляет рекламу по ID (для менеджера/администратора)
      */
     public function delete($adId) {
-        // Получаем рекламу для удаления файла
         $ad = $this->findById($adId);
-        if (!$ad) {
-            return false;
-        }
-
-        // Удаляем файл изображения, если он существует
-        if (!empty($ad['image_path'])) {
-            $imagePath = __DIR__ . '/../../uploads/ads/' . $ad['image_path'];
-            if (file_exists($imagePath)) {
-                @unlink($imagePath);
-            }
-        }
-
-        // Удаляем запись из базы данных
-        $sql = "DELETE FROM ads WHERE id = :id";
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([':id' => $adId]);
+        return $ad ? $this->remove($ad) : false;
     }
 }

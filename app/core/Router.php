@@ -108,6 +108,7 @@ class Router
         // Реклама
         $this->routes['ads/create'] = ['controller' => 'Ad', 'method' => 'create'];
         $this->routes['ads/store'] = ['controller' => 'Ad', 'method' => 'store'];
+        $this->routes['ads/pay'] = ['controller' => 'Ad', 'method' => 'pay'];
         $this->routes['ads/view'] = ['controller' => 'Ad', 'method' => 'view'];
         $this->routes['ads/delete'] = ['controller' => 'Ad', 'method' => 'delete'];
 

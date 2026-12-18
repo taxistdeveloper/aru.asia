@@ -203,10 +203,6 @@ class AdController
             $errors[] = 'Дата окончания должна быть позже даты начала';
         }
 
-        if (($_POST['payment_agree'] ?? '') !== '1') {
-            $errors[] = 'Для размещения рекламы подтвердите оплату: нажмите «СОГЛАСЕН ОПЛАТИТЬ».';
-        }
-
         $imageCroppedBase64 = trim($_POST['image_cropped_base64'] ?? '');
         $hasFile = !empty($_FILES['image']['name']);
         if (empty($imageCroppedBase64) && !$hasFile) {
@@ -252,7 +248,6 @@ class AdController
         $createdCount = 0;
         $totalToCreate = count($cityValuesToCreate);
         $isFirst = true;
-        $firstAdId = null;
         foreach ($cityValuesToCreate as $singleCity) {
             // Полную сумму пишем только в первую запись партии — комиссия один раз
             $result = $this->adModel->create([
@@ -270,9 +265,6 @@ class AdController
 
             if ($result) {
                 $createdCount++;
-                if ($firstAdId === null) {
-                    $firstAdId = $this->adModel->getLastInsertId();
-                }
             }
             $isFirst = false;
         }
@@ -291,31 +283,10 @@ class AdController
             }
         }
 
-        // Фиксируем согласие на оплату — чек выдаётся после подтверждения оплаты администратором
-        $paymentId = null;
-        if ($createdCount > 0 && $firstAdId) {
-            $paymentId = PaymentService::createPending([
-                'kind' => 'ad',
-                'ad_id' => $firstAdId,
-                'user_id' => Helper::isLoggedIn() ? Helper::getUserId() : null,
-                'payer_email' => $advertiserEmail,
-                'payer_name' => $advertiserName,
-                'description' => 'Баннерная реклама: ' . implode(', ', $cityValuesToCreate) . ', '
-                    . date('d.m.Y', strtotime($startDate)) . '–' . date('d.m.Y', strtotime($endDate)),
-                'amount' => $orderAmount,
-            ]);
-        }
-
         if ($createdCount === $totalToCreate && $totalToCreate > 0) {
             ActivityLogger::info('ad.create', 'Заявка на рекламу отправлена', 'ad', null, ['count' => $createdCount, 'country' => $country]);
-            // Онлайн-оплата картой через ВТБК: сразу на платёжную страницу банка
-            if ($paymentId && $orderAmount > 0 && VtbPayment::enabled()) {
-                PaymentsController::allowInSession((int)$paymentId);
-                Helper::redirect('payments/pay?id=' . (int)$paymentId);
-                return;
-            }
-            $_SESSION['success_message'] = 'Ваша реклама отправлена на модерацию. После подтверждения оплаты чек придёт на ваш email и в «Сообщения».';
-            Helper::redirect('profile');
+            $_SESSION['success_message'] = 'Ваша реклама отправлена на модерацию. Когда модератор её одобрит, мы пришлём ссылку на оплату на ' . $advertiserEmail . '.';
+            Helper::redirect('ads/create');
         } else {
             View::render('ads/create', [
                 'title' => 'Разместить рекламу',
@@ -323,6 +294,78 @@ class AdController
                 'old' => $_POST
             ]);
         }
+    }
+
+    /**
+     * Оплата рекламы, одобренной модератором.
+     * Доступ: владелец аккаунта или ссылка с ключом из письма (рекламодатель без аккаунта).
+     */
+    public function pay()
+    {
+        $ad = $this->adModel->findById((int)($_GET['id'] ?? 0));
+        $token = (string)($_GET['token'] ?? '');
+        $tokenOk = $ad && $token !== '' && !empty($ad['pay_token']) && hash_equals((string)$ad['pay_token'], $token);
+        $user = Helper::isLoggedIn() ? (new User())->findById(Helper::getUserId()) : null;
+        $isOwner = $ad && $user && !empty($user['email'])
+            && strtolower(trim((string)$ad['advertiser_email'])) === strtolower(trim((string)$user['email']));
+
+        if (!$isOwner && !$tokenOk) {
+            $_SESSION['error_message'] = 'Войдите в аккаунт, с которого подавали рекламу, или откройте ссылку на оплату из письма.';
+            Helper::redirect($user ? 'profile' : 'auth/login');
+            return;
+        }
+
+        $application = $this->adModel->getApplication($ad);
+        $adIds = array_column($application, 'id');
+        $amount = Ad::applicationAmount($application);
+
+        // Деньги уже получены, а показ не запущен — запускаем, повторно не берём
+        if ($ad['status'] === 'approved' && PaymentService::findForAds($adIds, ['paid'])) {
+            $this->adModel->activateApplication((int)$ad['id']);
+            $ad = $this->adModel->findById($ad['id']);
+        }
+
+        $payment = PaymentService::findForAds($adIds, ['pending', 'failed']);
+        $error = null;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ad['status'] === 'approved') {
+            if (($_POST['payment_agree'] ?? '') !== '1') {
+                $error = 'Подтвердите оплату: нажмите «СОГЛАСЕН ОПЛАТИТЬ».';
+            } else {
+                if (!$payment) {
+                    $this->adModel->shiftStartToToday($ad);
+                    $ad = $this->adModel->findById($ad['id']);
+                    $paymentId = PaymentService::createPending([
+                        'kind' => 'ad',
+                        'ad_id' => $adIds[0],
+                        'user_id' => $isOwner ? (int)$user['id'] : null,
+                        'payer_email' => $ad['advertiser_email'],
+                        'payer_name' => $ad['advertiser_name'],
+                        'description' => 'Баннерная реклама: ' . implode(', ', array_column($application, 'city')) . ', '
+                            . date('d.m.Y', strtotime($ad['start_date'])) . '–' . date('d.m.Y', strtotime($ad['end_date'])),
+                        'amount' => $amount,
+                    ]);
+                    $payment = $paymentId ? PaymentService::find($paymentId) : null;
+                }
+                if (!$payment) {
+                    $error = 'Не удалось создать заказ на оплату. Попробуйте позже.';
+                } elseif (VtbPayment::enabled()) {
+                    PaymentsController::allowInSession((int)$payment['id']);
+                    Helper::redirect('payments/pay?id=' . (int)$payment['id']);
+                    return;
+                }
+            }
+        }
+
+        View::render('ads/pay', [
+            'ad' => $ad,
+            'cities' => array_column($application, 'city'),
+            'amount' => $amount,
+            'payUrl' => BASE_URL . 'ads/pay?id=' . (int)$ad['id'] . ($tokenOk ? '&token=' . urlencode($token) : ''),
+            // Без онлайн-оплаты заказ подтверждает администратор
+            'awaitingManual' => $payment && !VtbPayment::enabled(),
+            'error' => $error,
+        ]);
     }
 
     /**

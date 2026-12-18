@@ -7,11 +7,13 @@
  *   $paymentTitle         — что оплачивается («Баннерная реклама», «Мероприятие»)
  *   $paymentAmountKzt     — сумма (int) или null, если считается на клиенте через window.aruPaymentAmount()
  *   $paymentRefundText    — текст о невозврате
+ *   $paymentDeclineText   — что показать после «ОТКАЗАТЬСЯ»
  */
 $paymentFormSelector = $paymentFormSelector ?? 'form';
 $paymentTitle = $paymentTitle ?? 'Оплата';
 $paymentAmountKzt = $paymentAmountKzt ?? null;
 $paymentRefundText = $paymentRefundText ?? 'После оплаты и выхода рекламы средства не возвращаются.';
+$paymentDeclineText = $paymentDeclineText ?? 'Вы отказались от оплаты — заявка не отправлена. Данные формы сохранены, вы можете вернуться к оплате в любой момент.';
 ?>
 <style>
     .pay-consent-overlay {
@@ -119,7 +121,7 @@ $paymentRefundText = $paymentRefundText ?? 'После оплаты и выхо�
             if (!note) {
                 note = document.createElement('div');
                 note.className = 'alert alert-warning pay-consent-declined';
-                note.textContent = 'Вы отказались от оплаты — заявка не отправлена. Данные формы сохранены, вы можете вернуться к оплате в любой момент.';
+                note.textContent = <?= json_encode($paymentDeclineText, JSON_UNESCAPED_UNICODE) ?>;
                 form.appendChild(note);
             }
             note.style.display = 'block';

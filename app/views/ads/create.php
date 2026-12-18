@@ -957,7 +957,7 @@ ob_start();
     <?php if (isset($hasPending) && $hasPending && $pendingAd): ?>
         <div class="alert alert-warning">
             <!-- <h5 class="mb-3"><i class="bi bi-exclamation-triangle-fill"></i> У вас уже есть заявка на модерации</h5> -->
-            <p class="mb-2"><strong>Ваша заявка на размещение рекламы отправлена на модерацию. Мы свяжемся с вами в ближайшее время.</strong></p>
+            <p class="mb-2"><strong>Ваша заявка на размещение рекламы отправлена на модерацию. После одобрения в профиле появится кнопка «Оплатить и разместить рекламу».</strong></p>
             <div class="mt-3">
                 <p class="mb-1"><strong>Информация о заявке:</strong></p>
                 <ul class="mb-0">
@@ -1238,8 +1238,9 @@ ob_start();
 
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-primary cta-free-submit">
-                            <i class="bi bi-credit-card"></i> Оплатить и разместить рекламу
+                            <i class="bi bi-send"></i> Отправить на модерацию
                         </button>
+                        <small class="text-muted text-center">Сначала рекламу проверит модератор. Оплата — только после одобрения.</small>
                     </div>
                 </div>
             </div>
@@ -2600,27 +2601,6 @@ ob_start();
         }
     });
 </script>
-
-<script>
-    // Сумма к оплате для окна «ОПЛАТИТЬ» — тот же расчёт, что и на сервере (PartnerReferral::tariffs())
-    window.aruPaymentAmount = function () {
-        const tariffs = <?= json_encode(PartnerReferral::tariffs()) ?>;
-        const cityEl = document.querySelector('#citySelectorsContainer select[name="city"]');
-        const rawCc = (document.getElementById('city_count') || {}).value || '1';
-        const cc = (rawCc === 'all' || (cityEl && cityEl.value === 'ВСЕ ГОРОДА'))
-            ? 'all'
-            : rawCc;
-        const period = (document.getElementById('tariff_period') || {}).value || '1';
-        return (tariffs[cc] && tariffs[cc][period]) ? tariffs[cc][period] : tariffs['1']['1'];
-    };
-</script>
-<?php
-$paymentFormSelector = '.ad-create-form';
-$paymentTitle = 'Баннерная реклама';
-$paymentAmountKzt = null;
-$paymentRefundText = 'После оплаты и выхода рекламы средства не возвращаются.';
-include __DIR__ . '/../partials/payment_consent_modal.php';
-?>
 
 <?php
 $content = ob_get_clean();

@@ -102,6 +102,16 @@ class PartnerSchema
                 $db->exec("ALTER TABLE ads ADD COLUMN paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0");
             }
 
+            // Реклама: статус «одобрена, ожидает оплаты» и ключ ссылки на оплату для рекламодателей без аккаунта
+            $adStatus = $db->query("SHOW COLUMNS FROM ads LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+            $adStatusType = (string)($adStatus['Type'] ?? '');
+            if (stripos($adStatusType, 'enum(') === 0 && strpos($adStatusType, "'approved'") === false) {
+                $db->exec('ALTER TABLE ads MODIFY status ' . substr($adStatusType, 0, -1) . ",'approved') DEFAULT 'pending'");
+            }
+            if (!self::columnExists($db, 'ads', 'pay_token')) {
+                $db->exec("ALTER TABLE ads ADD COLUMN pay_token VARCHAR(64) NULL DEFAULT NULL");
+            }
+
             if (!self::columnExists($db, 'users', 'is_house_wallet')) {
                 $db->exec("ALTER TABLE users ADD COLUMN is_house_wallet TINYINT(1) NOT NULL DEFAULT 0");
             }

@@ -209,7 +209,7 @@ $earnAction = [
                     }
                 }
                 $personBlocked = (int)($person['profile_blocked'] ?? 0) === 1;
-                $stateLabels = ['live' => 'Идёт', 'scheduled' => 'Скоро старт', 'pending' => 'На модерации', 'finished' => 'Завершено'];
+                $stateLabels = ['live' => 'Идёт', 'scheduled' => 'Скоро старт', 'awaiting_payment' => 'Ждёт оплаты', 'pending' => 'На модерации', 'finished' => 'Завершено'];
                 $profileUrl = BASE_URL . 'profile/view?id=' . $personId . '&from=partners';
                 ?>
                 <article class="earn-person <?= $isLive ? '' : 'is-inactive' ?>">

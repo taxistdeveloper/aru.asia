@@ -12,8 +12,9 @@ $homeUrl = BASE_URL . (Helper::isLoggedIn() ? 'profile' : '');
 if ($status === 'paid' || $status === 'refunded') {
     $icon = 'bi-check-circle-fill text-success';
     $heading = 'Оплата прошла успешно';
+    $adPublished = $payment['kind'] === 'ad' && (((new Ad())->findById((int)$payment['ad_id']) ?: [])['status'] ?? '') === 'active';
     $text = 'Спасибо! Чек № ' . ($payment['receipt_number'] ?? '') . ' отправлен на ' . $payment['payer_email']
-        . (Helper::isLoggedIn() ? ' и в «Сообщения».' : '.') . ' Публикация выйдет после модерации.';
+        . (Helper::isLoggedIn() ? ' и в «Сообщения».' : '.') . ($adPublished ? ' Реклама размещена.' : ' Публикация выйдет после модерации.');
 } elseif ($status === 'failed') {
     $icon = 'bi-x-circle-fill text-danger';
     $heading = 'Оплата не прошла';

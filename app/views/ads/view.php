@@ -223,10 +223,23 @@ ob_start();
                             } elseif ($ad['status'] === 'pending') {
                                 $statusClass = 'warning';
                                 $statusText = 'На модерации';
+                            } elseif ($ad['status'] === 'approved') {
+                                $statusClass = 'primary';
+                                $statusText = 'Одобрена, ждёт оплаты';
+                            } elseif ($ad['status'] === 'rejected') {
+                                $statusClass = 'danger';
+                                $statusText = 'Отказано';
                             }
                         }
                         ?>
                         <span class="badge bg-<?= $statusClass ?> ad-status-badge"><?= $statusText ?></span>
+                        <?php if (($ad['status'] ?? '') === 'approved'): ?>
+                            <div class="mt-3">
+                                <a href="<?= BASE_URL ?>ads/pay?id=<?= (int)$ad['id'] ?>" class="btn btn-success">
+                                    <i class="bi bi-credit-card"></i> Оплатить и разместить рекламу
+                                </a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
 

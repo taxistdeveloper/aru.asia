@@ -331,6 +331,12 @@ ob_start();
 </style>
 
 <div class="mobile-page-container mt-3 mt-md-4">
+    <?php foreach (['success_message' => 'success', 'error_message' => 'danger'] as $flashKey => $flashClass): ?>
+        <?php if (!empty($_SESSION[$flashKey])): ?>
+            <div class="alert alert-<?= $flashClass ?>"><?= Helper::escape($_SESSION[$flashKey]) ?></div>
+            <?php unset($_SESSION[$flashKey]); ?>
+        <?php endif; ?>
+    <?php endforeach; ?>
     <?php if (!empty($_SESSION['account_restored_message'])): ?>
         <div class="alert alert-success">
             <?= Helper::escape($_SESSION['account_restored_message']) ?>
@@ -372,7 +378,13 @@ ob_start();
         }
 
         $hasPendingAd = false;
+        $hasAdToPay = false;
         if (!empty($userAds)) {
+            foreach ($userAds as $ad) {
+                if (isset($ad['status']) && $ad['status'] === 'approved') {
+                    $hasAdToPay = true;
+                }
+            }
             foreach ($userAds as $ad) {
                 if (isset($ad['status']) && $ad['status'] === 'pending') {
                     $hasPendingAd = true;
@@ -390,6 +402,7 @@ ob_start();
         $userAds = [];
         $isDateExpired = false;
         $hasPendingAd = false;
+        $hasAdToPay = false;
         $hasActiveEvent = false;
         $hasActiveDate = false;
         $hasAds = false;
@@ -544,7 +557,9 @@ ob_start();
                             <span class="d-flex align-items-center gap-2 w-100">
                                 <i class="bi bi-bullhorn"></i>
                                 <span>Подать рекламу</span>
-                                <?php if ($hasPendingAd): ?>
+                                <?php if ($hasAdToPay): ?>
+                                    <span class="badge bg-primary ms-auto me-2">Ждёт оплаты</span>
+                                <?php elseif ($hasPendingAd): ?>
                                     <span class="badge bg-warning text-dark ms-auto me-2">На модерации</span>
                                 <?php elseif ($hasAds): ?>
                                     <span class="badge bg-secondary ms-auto me-2"><?= count($userAds) ?></span>
@@ -589,6 +604,9 @@ ob_start();
                             } elseif ($ad['status'] === 'pending') {
                                 $statusClass = 'warning';
                                 $statusText = 'На модерации';
+                            } elseif ($ad['status'] === 'approved') {
+                                $statusClass = 'primary';
+                                $statusText = 'Одобрена, ждёт оплаты';
                             } elseif ($ad['status'] === 'rejected') {
                                 $statusClass = 'danger';
                                 $statusText = 'Отказано';
@@ -698,6 +716,13 @@ ob_start();
                                                     <i class="bi bi-flag"></i> Страна: <span class="fw-semibold"><?= Helper::escape($ad['country'] ?? '—') ?></span>
                                                 </div>
                                                 <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <?php if (($ad['status'] ?? '') === 'approved'): ?>
+                                                        <a href="<?= BASE_URL ?>ads/pay?id=<?= $adId ?>"
+                                                            class="btn btn-sm btn-success rounded-pill px-3 d-inline-flex align-items-center gap-2">
+                                                            <i class="bi bi-credit-card"></i>
+                                                            <span>Оплатить и разместить рекламу</span>
+                                                        </a>
+                                                    <?php endif; ?>
                                                     <?php if ($isRejected): ?>
                                                         <a href="<?= BASE_URL ?>ads/create"
                                                             class="btn btn-sm btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-2">

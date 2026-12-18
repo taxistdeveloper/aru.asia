@@ -461,6 +461,9 @@ ob_start();
                                 } elseif ($ad['status'] === 'pending') {
                                     $statusBadgeClass = 'warning';
                                     $statusText = 'На модерации';
+                                } elseif ($ad['status'] === 'approved') {
+                                    $statusBadgeClass = 'primary';
+                                    $statusText = 'Ждёт оплаты';
                                 } elseif ($ad['status'] === 'rejected') {
                                     $statusBadgeClass = 'danger';
                                     $statusText = 'Отказано';
@@ -519,6 +522,9 @@ ob_start();
                         } elseif ($ad['status'] === 'pending') {
                             $statusBadgeClass = 'warning';
                             $statusText = 'На модерации';
+                        } elseif ($ad['status'] === 'approved') {
+                            $statusBadgeClass = 'primary';
+                            $statusText = 'Ждёт оплаты';
                         } elseif ($ad['status'] === 'rejected') {
                             $statusBadgeClass = 'danger';
                             $statusText = 'Отказано';

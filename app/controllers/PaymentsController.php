@@ -45,6 +45,15 @@ class PaymentsController
             Helper::redirect(Helper::isLoggedIn() ? 'profile' : '');
             return;
         }
+        // Рекламу можно оплатить только после одобрения модератором
+        if ($payment['kind'] === 'ad' && in_array($payment['status'], ['pending', 'failed'], true)) {
+            $ad = (new Ad())->findById((int)$payment['ad_id']);
+            if (!$ad || $ad['status'] !== 'approved') {
+                $_SESSION['error_message'] = 'Оплата откроется после одобрения рекламы модератором.';
+                Helper::redirect(Helper::isLoggedIn() ? 'profile' : '');
+                return;
+            }
+        }
         $res = PaymentService::startBankPayment((int)$payment['id']);
         if (!$res['ok']) {
             if (!empty($res['paid'])) {

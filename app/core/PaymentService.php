@@ -4,6 +4,8 @@
  * ОПЛАТЫ И ЧЕКИ
  *
  * Поток:
+ *  Реклама: сначала модерация, затем оплата (ads/pay); после подтверждения оплаты реклама активируется.
+ *
  *  1. Пользователь нажимает «СОГЛАСЕН ОПЛАТИТЬ» → createPending() (статус pending, фиксируем согласие, IP, время).
  *  2. Администратор в «Оплаты и чеки» нажимает «Оплата получена» → confirm():
  *       - формируется чек с номером ARU-ГГГГ-NNNNNN;
@@ -159,6 +161,22 @@ class PaymentService
         return $row ?: null;
     }
 
+    /** Последняя оплата по заявке на рекламу (любая из её строк) в одном из статусов. */
+    public static function findForAds(array $adIds, array $statuses): ?array
+    {
+        if (!$adIds || !$statuses) {
+            return null;
+        }
+        $stmt = self::db()->prepare("
+            SELECT * FROM payments WHERE kind = 'ad'
+              AND ad_id IN (" . implode(',', array_fill(0, count($adIds), '?')) . ")
+              AND status IN (" . implode(',', array_fill(0, count($statuses), '?')) . ")
+            ORDER BY id DESC LIMIT 1
+        ");
+        $stmt->execute(array_merge(array_map('intval', array_values($adIds)), array_values($statuses)));
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     public static function listByStatus(string $status, int $limit = 200): array
     {
         $stmt = self::db()->prepare("SELECT * FROM payments WHERE status = :s ORDER BY created_at DESC LIMIT :l");
@@ -237,6 +255,15 @@ class PaymentService
             return ['ok' => false, 'error' => 'Не удалось подтвердить оплату'];
         }
         $payment = self::find($id);
+
+        // Реклама уже одобрена модератором — запускаем показ. Ошибка здесь не должна мешать выдаче чека.
+        if ($payment['kind'] === 'ad' && !empty($payment['ad_id'])) {
+            try {
+                (new Ad())->activateApplication((int)$payment['ad_id']);
+            } catch (Throwable $e) {
+                error_log("PaymentService: реклама #{$payment['ad_id']} не активирована: " . $e->getMessage());
+            }
+        }
 
         // Экземпляр 3 — архив (файл в папке ГГГГ/ММ-Месяц)
         $html = self::renderReceiptHtml($payment);

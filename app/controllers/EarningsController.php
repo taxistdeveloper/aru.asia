@@ -195,7 +195,7 @@ class EarningsController
                    (status = 'active' AND end_date >= NOW()) AS is_live
             FROM ads
             WHERE LOWER(TRIM(advertiser_email)) = LOWER(TRIM(:email))
-              AND status IN ('active', 'pending', 'expired')
+              AND status IN ('active', 'pending', 'approved', 'expired')
             ORDER BY is_live DESC, end_date DESC
             LIMIT 1
         ");
@@ -220,7 +220,7 @@ class EarningsController
                         'image' => !empty($ad['image_path']) ? UPLOAD_DIR . 'ads/' . $ad['image_path'] : null,
                         'state' => (int)$ad['is_live'] === 1
                             ? (strtotime($ad['start_date']) > $now ? 'scheduled' : 'live')
-                            : ($ad['status'] === 'pending' ? 'pending' : 'finished'),
+                            : ($ad['status'] === 'approved' ? 'awaiting_payment' : ($ad['status'] === 'pending' ? 'pending' : 'finished')),
                         'until' => $ad['end_date'],
                     ];
                 }
@@ -236,7 +236,7 @@ class EarningsController
             }
 
             // Активные — первыми в карточке
-            $stateRank = ['live' => 0, 'scheduled' => 1, 'pending' => 2, 'finished' => 3];
+            $stateRank = ['live' => 0, 'scheduled' => 1, 'awaiting_payment' => 2, 'pending' => 2, 'finished' => 3];
             usort($pubs, function ($a, $b) use ($stateRank) {
                 return $stateRank[$a['state']] <=> $stateRank[$b['state']];
             });

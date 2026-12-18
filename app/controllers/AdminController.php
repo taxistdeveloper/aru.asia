@@ -434,11 +434,14 @@ class AdminController
 
             if ($adId) {
                 $ad = $this->adModel->findById($adId);
-                if ($ad && $this->adModel->approve($adId)) {
+                $newStatus = $ad ? $this->adModel->approve($adId) : null;
+                if ($newStatus) {
                     ActivityLogger::info('admin.ad_approve', 'Реклама одобрена', 'ad', $adId);
-                    // Уведомляем рекламодателя (сообщение в личный кабинет + push)
-                    $this->sendAdApprovalNotification($ad);
-                    $_SESSION['success_message'] = 'Реклама одобрена';
+                    // Уведомляем рекламодателя: если нужна оплата — со ссылкой на неё
+                    AdNotifier::approved($this->adModel->findById($adId), (int)Helper::getAdminId());
+                    $_SESSION['success_message'] = $newStatus === 'active'
+                        ? 'Реклама одобрена и опубликована'
+                        : 'Реклама одобрена. Рекламодателю отправлена ссылка на оплату — показ начнётся после оплаты.';
                 } else {
                     $_SESSION['error_message'] = 'Ошибка при одобрении рекламы';
                 }
@@ -572,52 +575,6 @@ class AdminController
             error_log("AdminController: Failed to send ad rejection notification to user #$userId for ad #{$ad['id']}");
             return false;
         }
-    }
-
-    /**
-     * Отправляет уведомление рекламодателю об одобрении рекламы (личный кабинет + push)
-     */
-    private function sendAdApprovalNotification($ad)
-    {
-        $advertiserEmail = $ad['advertiser_email'] ?? '';
-
-        if (empty($advertiserEmail)) {
-            error_log("AdminController: No email for ad approval notification: ad #{$ad['id']}");
-            return false;
-        }
-
-        // Находим пользователя по email
-        $user = $this->userModel->findByEmail($advertiserEmail);
-        if (!$user || empty($user['id'])) {
-            error_log("AdminController: User not found for email $advertiserEmail for ad #{$ad['id']}");
-            return false;
-        }
-
-        $userId = (int)$user['id'];
-        $adminId = Helper::getAdminId();
-        if (!$adminId) {
-            error_log("AdminController: Admin ID not found for ad approval notification");
-            return false;
-        }
-
-        $message = "Ваша реклама одобрена и активирована.\n\n";
-        $message .= "Рекламодатель: " . ($ad['advertiser_name'] ?? '-') . "\n";
-        $message .= "Период показа: " . date('d.m.Y', strtotime($ad['start_date'])) . " - " . date('d.m.Y', strtotime($ad['end_date'])) . "\n";
-        $message .= "Страна: " . ($ad['country'] ?? '-') . "\n";
-        $message .= "Город: " . (!empty($ad['city']) ? $ad['city'] : '—') . "\n\n";
-        $message .= "Спасибо! Ваша реклама будет показана пользователям согласно указанным параметрам.";
-
-        // Сообщение в личный кабинет
-        if ($this->messageModel->send($adminId, $userId, $message)) {
-            // Push
-            $pushService = new PushNotificationService();
-            $pushService->sendAdminNotification($userId, 'Реклама одобрена', 'Ваша реклама одобрена и активирована. Детали в сообщении.');
-            error_log("AdminController: Ad approval notification sent to user #$userId for ad #{$ad['id']}");
-            return true;
-        }
-
-        error_log("AdminController: Failed to send ad approval notification to user #$userId for ad #{$ad['id']}");
-        return false;
     }
 
     /**
