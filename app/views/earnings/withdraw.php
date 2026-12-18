@@ -3,6 +3,8 @@ ob_start();
 $balance = $balance ?? ['available' => 0, 'currency' => 'KZT'];
 $available = (float)$balance['available'];
 $old = $old ?? [];
+$cards = $cards ?? [];
+$selectedCard = (int)($old['card_id'] ?? 0) ?: (int)($cards[0]['id'] ?? 0);
 ?>
 
 <div class="container mt-4 mb-5">
@@ -12,8 +14,12 @@ $old = $old ?? [];
         <h2 class="earn-panel-title">Вывод средств</h2>
         <?php if ($available <= 0): ?>
             <p class="mb-0 text-muted">Сейчас нечего выводить. Доступная сумма появится после начислений.</p>
+        <?php elseif (empty($cards)): ?>
+            <p class="text-muted">Доступно <?= Helper::escape(Partner::formatMoney($available)) ?>. Сначала добавьте карту, на которую придут деньги.</p>
+            <a href="<?= BASE_URL ?>profile/earnings/cards" class="btn btn-success"><i class="bi bi-credit-card"></i> Добавить карту</a>
         <?php else: ?>
             <form method="POST" action="<?= BASE_URL ?>profile/earnings/withdraw" class="row g-3">
+                <input type="hidden" name="form_token" value="<?= Helper::escape($formToken) ?>">
                 <div class="col-md-6">
                     <label class="form-label" for="withdrawAmount">Сумма, KZT</label>
                     <input type="number" name="amount" id="withdrawAmount" class="form-control" min="1" step="1"
@@ -22,16 +28,15 @@ $old = $old ?? [];
                     <div class="form-text">Не больше <?= Helper::escape(Partner::formatMoney($available)) ?></div>
                 </div>
                 <div class="col-12">
-                    <label class="form-label" for="withdrawName">Имя и фамилия получателя</label>
-                    <input type="text" name="recipient_name" id="withdrawName" class="form-control" required maxlength="120"
-                           autocomplete="name" value="<?= Helper::escape($old['recipient_name'] ?? '') ?>">
-                </div>
-                <div class="col-12">
-                    <label class="form-label" for="withdrawIban">IBAN вашей карты</label>
-                    <input type="text" name="iban" id="withdrawIban" class="form-control" required maxlength="34"
-                           autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KZ…"
-                           value="<?= Helper::escape($old['iban'] ?? '') ?>">
-                    <div class="form-text">20 символов, начинается с KZ. Скопируйте в приложении банка, в реквизитах карты. Номер карты не нужен.</div>
+                    <label class="form-label" for="withdrawCard">Карта</label>
+                    <select name="card_id" id="withdrawCard" class="form-select" required>
+                        <?php foreach ($cards as $card): ?>
+                            <option value="<?= (int)$card['id'] ?>"<?= (int)$card['id'] === $selectedCard ? ' selected' : '' ?>>
+                                <?= Helper::escape(PartnerCard::title($card) . ' · ' . PartnerCard::maskIban($card['iban'])) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="form-text"><a href="<?= BASE_URL ?>profile/earnings/cards">Добавить другую карту</a></div>
                 </div>
                 <div class="col-12">
                     <button type="submit" class="btn btn-success">

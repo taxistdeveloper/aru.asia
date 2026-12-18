@@ -12,6 +12,7 @@ class EarningsController
     private $companyModel;
     private $earningModel;
     private $payoutModel;
+    private $cardModel;
     private $userModel;
 
     public function __construct()
@@ -20,6 +21,7 @@ class EarningsController
         $this->companyModel = new PartnerCompany();
         $this->earningModel = new PartnerEarning();
         $this->payoutModel = new PartnerPayout();
+        $this->cardModel = new PartnerCard();
         $this->userModel = new User();
     }
 
@@ -313,6 +315,66 @@ class EarningsController
         ]);
     }
 
+    /** Токен форм с деньгами: чужой сайт не сможет подставить свою карту или отправить заявку. */
+    private function formToken(): string
+    {
+        if (empty($_SESSION['earnings_form_token'])) {
+            $_SESSION['earnings_form_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['earnings_form_token'];
+    }
+
+    private function formTokenValid(): bool
+    {
+        $sent = $_POST['form_token'] ?? '';
+        return is_string($sent) && hash_equals($this->formToken(), $sent);
+    }
+
+    /** Мои карты: список и добавление */
+    public function cards()
+    {
+        $userId = $this->requireUser();
+        $old = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            foreach (['label', 'recipient_name', 'iban'] as $field) {
+                $old[$field] = is_string($_POST[$field] ?? null) ? $_POST[$field] : '';
+            }
+            $result = $this->formTokenValid()
+                ? $this->cardModel->add($userId, $old['label'], $old['recipient_name'], $old['iban'])
+                : ['ok' => false, 'error' => 'Форма устарела. Отправьте её ещё раз'];
+
+            if ($result['ok']) {
+                ActivityLogger::info('partner.card_add', 'Добавлена карта для выплат', 'partner_card', $result['id'], null, $userId);
+                $_SESSION['success_message'] = 'Карта добавлена';
+                Helper::redirect('profile/earnings/cards');
+                return;
+            }
+            $_SESSION['error_message'] = $result['error'];
+        }
+
+        $this->render('cards', [
+            'cards' => $this->cardModel->getByUser($userId),
+            'old' => $old,
+            'formToken' => $this->formToken(),
+        ]);
+    }
+
+    public function deleteCard()
+    {
+        $userId = $this->requireUser();
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $cardId = (int)($_POST['card_id'] ?? 0);
+            if ($this->formTokenValid() && $this->cardModel->delete($cardId, $userId)) {
+                ActivityLogger::info('partner.card_delete', 'Удалена карта для выплат', 'partner_card', $cardId, null, $userId);
+                $_SESSION['success_message'] = 'Карта удалена';
+            } else {
+                $_SESSION['error_message'] = 'Не удалось удалить карту';
+            }
+        }
+        Helper::redirect('profile/earnings/cards');
+    }
+
     public function withdraw()
     {
         $userId = $this->requireUser();
@@ -322,10 +384,16 @@ class EarningsController
             $amount = (float)str_replace([' ', ','], ['', '.'], (string)($_POST['amount'] ?? '0'));
             $old = [
                 'amount' => (string)($_POST['amount'] ?? ''),
-                'recipient_name' => (string)($_POST['recipient_name'] ?? ''),
-                'iban' => (string)($_POST['iban'] ?? ''),
+                'card_id' => (int)($_POST['card_id'] ?? 0),
             ];
-            $result = $this->payoutModel->request($userId, $amount, $old['recipient_name'], $old['iban']);
+            $card = $this->cardModel->findForUser($old['card_id'], $userId);
+            if (!$this->formTokenValid()) {
+                $result = ['ok' => false, 'error' => 'Форма устарела. Отправьте её ещё раз'];
+            } elseif (!$card) {
+                $result = ['ok' => false, 'error' => 'Выберите карту для выплаты'];
+            } else {
+                $result = $this->payoutModel->request($userId, $amount, $card['recipient_name'], $card['iban']);
+            }
 
             if ($result['ok']) {
                 ActivityLogger::info(
@@ -345,7 +413,9 @@ class EarningsController
 
         $this->render('withdraw', [
             'balance' => $this->partnerModel->getBalance($userId),
+            'cards' => $this->cardModel->getByUser($userId),
             'old' => $old,
+            'formToken' => $this->formToken(),
         ]);
     }
 }

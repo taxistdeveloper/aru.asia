@@ -86,6 +86,20 @@ class PartnerSchema
                 ");
             }
 
+            if (!self::tableExists($db, 'partner_cards')) {
+                $db->exec("
+                    CREATE TABLE IF NOT EXISTS partner_cards (
+                        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                        user_id INT UNSIGNED NOT NULL,
+                        label VARCHAR(60) NULL,
+                        recipient_name VARCHAR(120) NOT NULL,
+                        iban CHAR(20) NOT NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UNIQUE KEY uk_partner_cards_user_iban (user_id, iban)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                ");
+            }
+
             if (!self::columnExists($db, 'partner_payouts', 'bank_reference')) {
                 $db->exec("ALTER TABLE partner_payouts ADD COLUMN bank_reference VARCHAR(64) NULL DEFAULT NULL AFTER admin_note");
             }

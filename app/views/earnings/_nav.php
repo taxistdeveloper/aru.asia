@@ -11,6 +11,7 @@ $items = [
     ['url' => 'profile/earnings/companies', 'label' => 'Партнёры', 'icon' => 'bi-people', 'also' => ['profile/earnings/invite']],
     ['url' => 'profile/earnings/instructions', 'label' => 'Инструкция', 'icon' => 'bi-book'],
     ['url' => 'profile/earnings/history', 'label' => 'Начисления', 'icon' => 'bi-clock-history'],
+    ['url' => 'profile/earnings/cards', 'label' => 'Мои карты', 'icon' => 'bi-credit-card'],
 ];
 ?>
 <style>
@@ -129,7 +130,12 @@ $items = [
 .earn-table .table { margin-bottom: 0; }
 @media (min-width: 768px) {
     .earn-menu {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (min-width: 992px) {
+    .earn-menu {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 }
 @media (max-width: 767px) {
