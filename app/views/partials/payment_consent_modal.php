@@ -12,7 +12,7 @@
 $paymentFormSelector = $paymentFormSelector ?? 'form';
 $paymentTitle = $paymentTitle ?? 'Оплата';
 $paymentAmountKzt = $paymentAmountKzt ?? null;
-$paymentRefundText = $paymentRefundText ?? 'После оплаты и выхода рекламы средства не возвращаются.';
+$paymentRefundText = $paymentRefundText ?? 'После подтверждения выхода рекламы и запуска трансляции возврат денежных средств не осуществляется, за исключением случаев, предусмотренных законодательством.';
 $paymentDeclineText = $paymentDeclineText ?? 'Вы отказались от оплаты — заявка не отправлена. Данные формы сохранены, вы можете вернуться к оплате в любой момент.';
 ?>
 <style>

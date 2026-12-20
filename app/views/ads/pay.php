@@ -61,7 +61,7 @@ if ($canPay) {
     $paymentFormSelector = '.ad-pay-form';
     $paymentTitle = 'Баннерная реклама';
     $paymentAmountKzt = (int)$amount;
-    $paymentRefundText = 'После оплаты и выхода рекламы средства не возвращаются.';
+    $paymentRefundText = 'После подтверждения выхода рекламы и запуска трансляции возврат денежных средств не осуществляется, за исключением случаев, предусмотренных законодательством.';
     $paymentDeclineText = 'Вы отказались от оплаты. Реклама остаётся одобренной — оплатить её можно в любой момент.';
     include __DIR__ . '/../partials/payment_consent_modal.php';
 }

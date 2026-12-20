@@ -1244,7 +1244,7 @@ ob_start();
                         <button type="submit" class="btn btn-primary cta-free-submit">
                             <i class="bi bi-send"></i> Отправить на модерацию
                         </button>
-                        <small class="text-muted text-center">Сначала рекламу проверит модератор. Оплата — только после одобрения.</small>
+                        <small class="text-muted text-center">Рекламу проверит модератор. Оплата — только после одобрения.</small>
                     </div>
                 </div>
             </div>

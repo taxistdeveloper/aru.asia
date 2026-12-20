@@ -1077,7 +1077,7 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
                     <input type="hidden" id="longitude" name="longitude">
                     <div id="locationStatus" class="mt-2"></div>
                     <small class="form-text text-muted d-block mt-2">
-                        При желании проверьте адрес на карте. Если не проверять, координаты будут определены при создании мероприятия.
+                        Проверьте адрес на карте или определите координаты автоматически.
                     </small>
                 </div>
 
@@ -1088,9 +1088,9 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
                     Отмена
                 </a>
                 <small class="text-muted d-block mt-2">
-                    Сначала мероприятие проверит модератор.
+                    Мероприятие проверит модератор.
                     <?php if (Event::publishPrice() > 0): ?>
-                        Оплата размещения (<?= number_format(Event::publishPrice(), 0, ',', ' ') ?> ₸) — только после одобрения.
+                        Оплата — только после одобрения.
                     <?php endif; ?>
                 </small>
             </div>

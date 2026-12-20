@@ -321,9 +321,9 @@ class EventsController
             if ($this->eventModel->create($data)) {
                 $newEventId = (int)Database::getInstance()->getConnection()->lastInsertId();
                 ActivityLogger::info('event.create', 'Мероприятие отправлено на модерацию', 'event', $newEventId ?: null);
-                $_SESSION['success_message'] = 'Ваше мероприятие отправлено на модерацию. '
+                $_SESSION['success_message'] = 'Мероприятие отправлено на модерацию. '
                     . (Event::publishPrice() > 0
-                        ? 'Когда модератор его одобрит, мы пришлём ссылку на оплату на email и в «Сообщения».'
+                        ? 'После одобрения пришлём ссылку на оплату: на email и в «Сообщения».'
                         : 'После одобрения оно появится на сайте.');
                 Helper::redirect('events');
             } else {
