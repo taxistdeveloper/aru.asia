@@ -1204,6 +1204,17 @@ ob_start();
 <?php endif; ?>
 
 <style>
+    /* Длинные слова и ссылки в уведомлениях переносятся,
+       иначе текст выталкивает кнопку удаления за край карточки */
+    #admin-notifications-list .flex-grow-1 {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    #admin-notifications-list .delete-admin-notification {
+        flex-shrink: 0;
+    }
+
     /* Стили для списка диалогов */
     .list-group-item {
         position: relative;
