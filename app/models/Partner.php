@@ -49,7 +49,8 @@ class Partner
     }
 
     /**
-     * Список партнёров: пользователи с компаниями / начислениями / выплатами.
+     * Список партнёров: только те, кто уже кого-то привёл (человека или компанию).
+     * Плюс рабочий кошелёк и те, у кого есть деньги или заявка на вывод, — чтобы их не потерять.
      */
     public function getPartnersList(int $limit = 200): array
     {
@@ -83,6 +84,7 @@ class Partner
                 SELECT referred_by_partner_user_id AS partner_user_id, COUNT(*) AS referrals_count
                 FROM users
                 WHERE referred_by_partner_user_id IS NOT NULL
+                  AND deleted_at IS NULL
                 GROUP BY referred_by_partner_user_id
             ) rr ON rr.partner_user_id = u.id
             LEFT JOIN (
@@ -103,16 +105,11 @@ class Partner
                 GROUP BY partner_user_id
             ) rv ON rv.partner_user_id = u.id
             WHERE (
-                    COALESCE(u.is_partner, 0) = 1
-                 OR COALESCE(u.is_house_wallet, 0) = 1
-                 OR u.partner_reclaimed_at IS NOT NULL
-                 OR u.earnings_redirect_user_id IS NOT NULL
+                    COALESCE(u.is_house_wallet, 0) = 1
                  OR COALESCE(cc.companies_count, 0) > 0
                  OR COALESCE(rr.referrals_count, 0) > 0
                  OR COALESCE(ee.earned, 0) <> 0
-                 OR EXISTS (
-                     SELECT 1 FROM partner_payouts px WHERE px.partner_user_id = u.id LIMIT 1
-                 )
+                 OR COALESCE(rv.reserved, 0) <> 0
               )
             ORDER BY COALESCE(u.is_house_wallet, 0) DESC, COALESCE(ee.earned, 0) DESC, companies_count DESC, u.id DESC
             LIMIT :lim
@@ -251,6 +248,7 @@ class Partner
         return [
             'user' => $user,
             'balance' => $this->getBalance($partnerUserId),
+            'people' => $userModel->getPartnerPeople($partnerUserId),
             'companies' => $this->companyModel->getByPartner($partnerUserId),
             'earnings' => $this->earningModel->getByPartner($partnerUserId),
             'payouts' => $this->payoutModel->getByPartner($partnerUserId),

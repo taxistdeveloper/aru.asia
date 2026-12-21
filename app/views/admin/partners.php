@@ -131,7 +131,7 @@ $pendingPayouts = $pendingPayouts ?? [];
     <div class="card">
         <div class="card-body">
             <?php if (empty($partners)): ?>
-                <div class="text-muted">Партнёров пока нет — появятся после первой заявки на бизнес или начисления.</div>
+                <div class="text-muted">Партнёров пока нет — появятся, когда кто-то приведёт первого человека или компанию.</div>
             <?php else: ?>
                 <div class="table-responsive admin-partners-table-wrapper">
                     <table class="table table-striped table-hover align-middle">

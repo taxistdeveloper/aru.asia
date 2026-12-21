@@ -6,6 +6,7 @@ ob_start();
 $cabinet = $cabinet ?? null;
 $user = $cabinet['user'] ?? null;
 $balance = $cabinet['balance'] ?? ['earned' => 0, 'paid' => 0, 'remaining' => 0, 'available' => 0];
+$people = $cabinet['people'] ?? [];
 $companies = $cabinet['companies'] ?? [];
 $earnings = $cabinet['earnings'] ?? [];
 $payouts = $cabinet['payouts'] ?? [];
@@ -76,6 +77,39 @@ $payouts = $cabinet['payouts'] ?? [];
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Кого привёл -->
+        <div class="card mb-4">
+            <div class="card-header"><strong>Кого привёл (<?= count($people) ?>)</strong></div>
+            <div class="card-body p-0">
+                <?php if (empty($people)): ?>
+                    <div class="p-3 text-muted">Пока никого не привёл</div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Имя</th>
+                                    <th>Email</th>
+                                    <th>Дата регистрации</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($people as $person): ?>
+                                    <tr>
+                                        <td><?= (int)$person['id'] ?></td>
+                                        <td class="fw-semibold"><?= Helper::escape($person['full_name'] ?: '—') ?></td>
+                                        <td><small><?= Helper::escape($person['email']) ?></small></td>
+                                        <td><small><?= Helper::escape(date('d.m.Y', strtotime($person['created_at']))) ?></small></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
 
