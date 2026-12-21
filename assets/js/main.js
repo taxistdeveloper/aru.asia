@@ -73,6 +73,210 @@
     };
 })();
 
+// Обход бага встроенного PhotoPickerDialog в Chrome/Chromium на Android (серые квадраты вместо превью).
+// Если у <input type="file"> указан accept только для изображений, Chrome открывает свой
+// встроенный пикер, у которого на части Android-устройств (особенно MIUI/HyperOS) падает
+// декодер миниатюр. На Android снимаем accept, чтобы открывалась системная галерея/файлы,
+// и проверяем формат выбранных файлов на клиенте (iOS и ПК не затрагиваются).
+(function initAndroidImagePickerFix() {
+    var MIME_TO_EXTENSIONS = {
+        'image/jpeg': ['jpg', 'jpeg'],
+        'image/jpg': ['jpg', 'jpeg'],
+        'image/pjpeg': ['jpg', 'jpeg'],
+        'image/png': ['png'],
+        'image/gif': ['gif'],
+        'image/webp': ['webp'],
+        'image/bmp': ['bmp'],
+        'image/heic': ['heic'],
+        'image/heif': ['heif'],
+        'image/avif': ['avif']
+    };
+    var GENERIC_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif', 'avif'];
+
+    function parseAcceptTokens(accept) {
+        if (!accept) return [];
+        return String(accept)
+            .split(',')
+            .map(function(token) { return token.trim().toLowerCase(); })
+            .filter(Boolean);
+    }
+
+    function isImageOnlyAccept(accept) {
+        var tokens = parseAcceptTokens(accept);
+        if (tokens.length === 0) return false;
+        return tokens.every(function(token) {
+            if (token.indexOf('image/') === 0) return true;
+            if (token.charAt(0) === '.') {
+                return GENERIC_IMAGE_EXTENSIONS.indexOf(token.slice(1)) !== -1;
+            }
+            return false;
+        });
+    }
+
+    function getFileExtension(name) {
+        if (!name) return '';
+        var match = String(name).toLowerCase().match(/\.([a-z0-9]+)$/);
+        return match ? match[1] : '';
+    }
+
+    function isAcceptedImageFile(file, accept) {
+        if (!file) return false;
+        var tokens = parseAcceptTokens(accept);
+        if (tokens.length === 0) return true;
+
+        var rawType = (file.type || '').toLowerCase().trim();
+        var hasReliableMime = rawType !== '' && rawType !== 'application/octet-stream';
+        var ext = getFileExtension(file.name);
+
+        for (var i = 0; i < tokens.length; i++) {
+            var token = tokens[i];
+            if (token === 'image/*') {
+                if (hasReliableMime) {
+                    if (rawType.indexOf('image/') === 0) return true;
+                } else if (ext && GENERIC_IMAGE_EXTENSIONS.indexOf(ext) !== -1) {
+                    return true;
+                }
+            } else if (token.indexOf('image/') === 0) {
+                var allowedExts = MIME_TO_EXTENSIONS[token] || [];
+                if (hasReliableMime) {
+                    if (rawType === token) return true;
+                    if ((token === 'image/jpeg' || token === 'image/jpg') && (rawType === 'image/jpeg' || rawType === 'image/pjpeg' || rawType === 'image/jpg')) {
+                        return true;
+                    }
+                } else if (ext && allowedExts.indexOf(ext) !== -1) {
+                    return true;
+                }
+            } else if (token.charAt(0) === '.') {
+                if (ext && ('.' + ext) === token) return true;
+            }
+        }
+        return false;
+    }
+
+    function formatAllowedHint(accept) {
+        var tokens = parseAcceptTokens(accept);
+        if (tokens.indexOf('image/*') !== -1) {
+            return 'JPG, PNG, GIF или WebP';
+        }
+        var labels = [];
+        var add = function(label) {
+            if (labels.indexOf(label) === -1) labels.push(label);
+        };
+        tokens.forEach(function(token) {
+            if (token === 'image/jpeg' || token === 'image/jpg' || token === '.jpg' || token === '.jpeg') add('JPG');
+            else if (token === 'image/png' || token === '.png') add('PNG');
+            else if (token === 'image/gif' || token === '.gif') add('GIF');
+            else if (token === 'image/webp' || token === '.webp') add('WebP');
+        });
+        if (labels.length === 0) return 'JPG, PNG, GIF или WebP';
+        if (labels.length === 1) return labels[0];
+        return labels.slice(0, -1).join(', ') + ' или ' + labels[labels.length - 1];
+    }
+
+    function notifyInvalidFile(message, type) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type || 'danger', 5000);
+        } else {
+            window.alert(message);
+        }
+    }
+
+    window.isAcceptedImageFile = isAcceptedImageFile;
+
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    if (!isAndroid) return;
+
+    function patchInput(input) {
+        if (!input || input.tagName !== 'INPUT' || input.type !== 'file') return;
+        if (input.hasAttribute('capture') || input.hasAttribute('data-keep-android-picker')) return;
+        if (input.dataset.originalAccept) return;
+
+        var accept = input.getAttribute('accept');
+        if (!isImageOnlyAccept(accept)) return;
+
+        input.dataset.originalAccept = accept;
+        input.removeAttribute('accept');
+    }
+
+    function patchAllInputs() {
+        var inputs = document.querySelectorAll('input[type="file"][accept]');
+        for (var i = 0; i < inputs.length; i++) {
+            patchInput(inputs[i]);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', patchAllInputs);
+    } else {
+        patchAllInputs();
+    }
+
+    // Страховка для динамически добавленных input[type="file"] до открытия системного диалога
+    document.addEventListener('click', function(e) {
+        var target = e.target;
+        if (target && target.tagName === 'INPUT' && target.type === 'file') {
+            patchInput(target);
+        } else if (target && target.closest) {
+            var label = target.closest('label[for]');
+            if (label) {
+                var forId = label.getAttribute('for');
+                if (forId) {
+                    patchInput(document.getElementById(forId));
+                }
+            }
+        }
+    }, true);
+
+    // Клиентская проверка формата в capture-фазе до обработчиков отдельных страниц
+    document.addEventListener('change', function(e) {
+        var input = e.target;
+        if (!input || input.tagName !== 'INPUT' || input.type !== 'file') return;
+
+        var originalAccept = input.dataset.originalAccept;
+        if (!originalAccept || !input.files || input.files.length === 0) return;
+
+        var files = Array.from(input.files);
+        var validFiles = [];
+        var invalidFiles = [];
+
+        for (var i = 0; i < files.length; i++) {
+            if (isAcceptedImageFile(files[i], originalAccept)) {
+                validFiles.push(files[i]);
+            } else {
+                invalidFiles.push(files[i]);
+            }
+        }
+
+        if (invalidFiles.length === 0) return;
+
+        var formatsHint = formatAllowedHint(originalAccept);
+
+        if (!input.multiple || validFiles.length === 0) {
+            input.value = '';
+            e.stopImmediatePropagation();
+            notifyInvalidFile('Пожалуйста, выберите изображение в формате ' + formatsHint, 'danger');
+            return;
+        }
+
+        // Для множественной загрузки оставляем только валидные фото и предупреждаем о пропущенных
+        try {
+            var dt = new DataTransfer();
+            for (var j = 0; j < validFiles.length; j++) {
+                dt.items.add(validFiles[j]);
+            }
+            input.files = dt.files;
+            notifyInvalidFile(
+                'Пропущено файлов неподходящего формата: ' + invalidFiles.length + '. Поддерживаются ' + formatsHint,
+                'warning'
+            );
+        } catch (err) {
+            input.value = '';
+            e.stopImmediatePropagation();
+            notifyInvalidFile('Можно загружать только изображения (' + formatsHint + ')', 'danger');
+        }
+    }, true);
+})();
+
 // Heartbeat: пока вкладка открыта — пользователь онлайн
 (function initPresenceHeartbeat() {
     if (typeof IS_LOGGED_IN === 'undefined' || !IS_LOGGED_IN) return;

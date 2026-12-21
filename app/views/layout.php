@@ -791,7 +791,7 @@ $bodyClassAttr = !empty($resolvedBodyClasses)
         window.APP_YESTERDAY = '<?= date('Y-m-d', strtotime('yesterday')) ?>';
         window.ARU_WATERMARK = <?= json_encode($wmConfig, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
     </script>
-    <script src="<?= BASE_URL ?>assets/js/main.js?v=10"></script>
+    <script src="<?= BASE_URL ?>assets/js/main.js?v=11"></script>
     <?php if (!empty($wmConfig['enabled'])): ?>
         <script src="<?= BASE_URL ?>assets/js/watermark.js?v=7"></script>
     <?php endif; ?>

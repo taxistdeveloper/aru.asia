@@ -4,7 +4,7 @@
  * Обрабатывает push-уведомления в фоновом режиме
  */
 
-const CACHE_NAME = 'aru-app-v18'; // v18: шторка не мелькает при возврате в приложение на мобильных
+const CACHE_NAME = 'aru-app-v19'; // v19: обход встроенного пикера Chrome на Android (серые квадраты)
 // Папка приложения = каталог, в котором лежит service-worker.js (например /aru-app/)
 const SW_SCRIPT = self.location.pathname || '/';
 const BASE_PATH = SW_SCRIPT.replace(/[^/]+$/, '');

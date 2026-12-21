@@ -561,7 +561,7 @@
         // Определяем BASE_URL для JavaScript
         const BASE_URL = '<?= BASE_URL ?>';
     </script>
-    <script src="<?= BASE_URL ?>assets/js/main.js"></script>
+    <script src="<?= BASE_URL ?>assets/js/main.js?v=11"></script>
 </body>
 
 </html>

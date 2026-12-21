@@ -871,7 +871,7 @@ $eventBannerExportH = (int) round($eventBannerExportW * $eventBannerAspectH / $e
                         class="form-control"
                         id="photo"
                         name="photo"
-                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
                         aria-describedby="photo_error"
                         required>
                     <div id="photo_error" class="invalid-feedback" role="alert">
@@ -3082,7 +3082,11 @@ out skel qt;`;
             photoInput.addEventListener('change', function(e) {
                 const file = e.target.files[0];
                 if (file) {
-                    if (!file.type.match(/^image\/(jpeg|pjpeg|png|gif|webp)$/i)) {
+                    const acceptRule = photoInput.dataset.originalAccept || photoInput.getAttribute('accept') || 'image/jpeg,image/png,image/gif,image/webp';
+                    const isValidEventImage = typeof window.isAcceptedImageFile === 'function'
+                        ? window.isAcceptedImageFile(file, acceptRule)
+                        : (file.type ? /^image\/(jpeg|pjpeg|png|gif|webp)$/i.test(file.type) : /\.(jpe?g|png|gif|webp)$/i.test(file.name || ''));
+                    if (!isValidEventImage) {
                         window.alert('Выберите изображение в формате JPG, PNG, GIF или WebP');
                         photoInput.value = '';
                         return;

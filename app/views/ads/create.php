@@ -1143,7 +1143,7 @@ ob_start();
                             class="form-control"
                             id="image"
                             name="image"
-                            accept="image/jpeg,image/jpg,image/png,image/gif">
+                            accept="image/jpeg,image/png,image/gif">
                         <input type="hidden" name="image_cropped_base64" id="image_cropped_base64" value="">
                         <div id="image-preview" class="mt-3">
                             <div class="preview-container">
@@ -1491,8 +1491,12 @@ ob_start();
             imageInput.addEventListener('change', function(e) {
                 const file = e.target.files[0];
                 if (file) {
-                    // Проверяем тип файла
-                    if (!file.type.match(/image\/(jpeg|jpg|png|gif)/)) {
+                    // Проверяем тип файла (с учётом того, что Android Files иногда отдаёт пустой MIME)
+                    const acceptRule = imageInput.dataset.originalAccept || imageInput.getAttribute('accept') || 'image/jpeg,image/png,image/gif';
+                    const isValidAdImage = typeof window.isAcceptedImageFile === 'function'
+                        ? window.isAcceptedImageFile(file, acceptRule)
+                        : (file.type ? /^image\/(jpeg|pjpeg|jpg|png|gif)$/i.test(file.type) : /\.(jpe?g|png|gif)$/i.test(file.name || ''));
+                    if (!isValidAdImage) {
                         alert('Пожалуйста, выберите изображение в формате JPG, PNG или GIF');
                         imageInput.value = '';
                         return;

@@ -490,7 +490,7 @@ ob_start();
                         class="form-control mt-2"
                         id="photo"
                         name="photo"
-                        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp">
+                        accept="image/jpeg,image/png,image/gif,image/webp">
                     <div class="form-text">Максимальный размер: 10MB. Форматы: JPG, PNG, GIF, WebP. Оставьте пустым, чтобы сохранить текущее фото.</div>
                     <div id="photo-preview" class="mt-3" style="display: none;">
                         <img id="photo-preview-img" src="" alt="Предпросмотр" style="max-width: 100%; max-height: 300px; border-radius: 8px; border: 2px solid #e2e8f0;">
@@ -2002,6 +2002,16 @@ out skel qt;`;
             photoInput.addEventListener('change', function(e) {
                 const file = e.target.files[0];
                 if (file) {
+                    const acceptRule = photoInput.dataset.originalAccept || photoInput.getAttribute('accept') || 'image/jpeg,image/png,image/gif,image/webp';
+                    const isValidEventImage = typeof window.isAcceptedImageFile === 'function'
+                        ? window.isAcceptedImageFile(file, acceptRule)
+                        : (file.type ? /^image\/(jpeg|pjpeg|png|gif|webp)$/i.test(file.type) : /\.(jpe?g|png|gif|webp)$/i.test(file.name || ''));
+                    if (!isValidEventImage) {
+                        window.alert('Выберите изображение в формате JPG, PNG, GIF или WebP');
+                        photoInput.value = '';
+                        photoPreview.style.display = 'none';
+                        return;
+                    }
                     const reader = new FileReader();
                     reader.onload = function(e) {
                         photoPreviewImg.src = e.target.result;
