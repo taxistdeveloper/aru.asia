@@ -4,7 +4,7 @@
  * Реализовано на уровне браузера / PWA:
  * 1. Мгновенная защитная шторка (#aru-screenshot-shield) при:
  *    - нажатии PrintScreen, Cmd/Ctrl+P, Cmd/Ctrl+S, Ctrl/Meta+Shift+S, macOS Cmd+Shift(+3/4/5)
- *    - потере фокуса окна на ПК (Ножницы / сторонние скриншотеры) и скрытии вкладки
+ *    - потере фокуса окна и скрытии вкладки — только на ПК (Ножницы / сторонние скриншотеры)
  *    - попытке очистки буфера обмена после PrintScreen
  * 2. Запрет контекстного меню, перетаскивания изображений и выделения текста
  *    (кроме полей ввода input / textarea / select / contenteditable).
@@ -240,9 +240,14 @@
             }, 250);
         }
 
-        // Потеря фокуса / переключение вкладки (ПК и мобильная версия)
+        // Переключение вкладки / сворачивание окна
         document.addEventListener('visibilitychange', function() {
             if (document.hidden) {
+                // На мобильных скриншот не скрывает страницу, а шторка, включённая при
+                // сворачивании, мелькала при каждом возврате в приложение.
+                if (isMobileDevice) {
+                    return;
+                }
                 if (focusHideTimer) {
                     clearTimeout(focusHideTimer);
                     focusHideTimer = null;
@@ -261,7 +266,7 @@
 
         window.addEventListener('blur', function() {
             // На мобильных blur приходит от клавиатуры, уведомлений, системных окон и iframe,
-            // а парный focus — не всегда, и шторка зависала. Сворачивание ловит visibilitychange.
+            // а парный focus — не всегда, и шторка зависала.
             if (isMobileDevice) {
                 return;
             }

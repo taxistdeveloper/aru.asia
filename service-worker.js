@@ -4,7 +4,7 @@
  * Обрабатывает push-уведомления в фоновом режиме
  */
 
-const CACHE_NAME = 'aru-app-v17'; // v17: шторка не срабатывает ложно на мобильных (blur) и при переходах
+const CACHE_NAME = 'aru-app-v18'; // v18: шторка не мелькает при возврате в приложение на мобильных
 // Папка приложения = каталог, в котором лежит service-worker.js (например /aru-app/)
 const SW_SCRIPT = self.location.pathname || '/';
 const BASE_PATH = SW_SCRIPT.replace(/[^/]+$/, '');
