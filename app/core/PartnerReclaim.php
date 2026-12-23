@@ -3,7 +3,7 @@
 /**
  * Заброшенные кошельки партнёров.
  *
- * Не заходил 6 месяцев — невыведенный остаток обнуляется (запись уходит на рабочий кошелёк Aru,
+ * Не заходил 6 месяцев — невыведенный остаток, начисленный после публикации правила, обнуляется (запись уходит на рабочий кошелёк Aru,
  * деньги в банке не двигаются). Ссылка и приглашённые остаются за партнёром, начисления идут дальше,
  * и через 6 месяцев после обнуления всё повторяется, пока он не зайдёт.
  * Уже поданные заявки на выплату не трогаем.
@@ -14,6 +14,8 @@
 class PartnerReclaim
 {
     public const INACTIVE_MONTHS = 6;
+    /** Начисленное раньше этой даты (публикация правила в условиях) не обнуляется. */
+    public const RULE_PUBLISHED_AT = '2026-12-24';
     /** С этой даты сайт записывает last_activity_at. До неё о заходах ничего не известно. */
     private const ACTIVITY_TRACKED_SINCE = '2026-08-18';
     public const HOUSE_EMAIL = 'house-wallet@aru.asia';
@@ -179,9 +181,14 @@ class PartnerReclaim
             }
 
             $months = self::INACTIVE_MONTHS;
+            $balance = (new Partner())->getBalance($userId);
             $amount = self::moveBalance(
                 $userId,
                 $houseId,
+                $balance['available'] - self::protectedAmount(
+                    (new PartnerEarning())->sumByPartner($userId, self::RULE_PUBLISHED_AT),
+                    $balance['reserved']
+                ),
                 "Остаток аннулирован: не было входа {$months} мес.",
                 "Аннулированный остаток аккаунта #{$userId} ({$months} мес. без входа)"
             );
@@ -238,6 +245,7 @@ class PartnerReclaim
             $amount = self::moveBalance(
                 $userId,
                 $houseId,
+                (new Partner())->getBalance($userId)['available'],
                 'Остаток аннулирован: аккаунт удалён',
                 "Остаток удалённого аккаунта #{$userId}"
             );
@@ -261,10 +269,19 @@ class PartnerReclaim
         );
     }
 
-    /** Переносит доступный остаток между кошельками. Вызывать внутри транзакции. */
-    private static function moveBalance(int $fromId, int $toId, string $debitNote, string $creditNote): float
+    /**
+     * Часть остатка, начисленная до публикации правила: её не обнуляем.
+     * Выплаты и заявки списываются сначала со старых начислений.
+     */
+    public static function protectedAmount(float $earnedBeforeRule, float $reserved): float
     {
-        $amount = (float)(new Partner())->getBalance($fromId)['available'];
+        return round(max(0, $earnedBeforeRule - $reserved), 2);
+    }
+
+    /** Переносит сумму между кошельками. Вызывать внутри транзакции. */
+    private static function moveBalance(int $fromId, int $toId, float $amount, string $debitNote, string $creditNote): float
+    {
+        $amount = round($amount, 2);
         if ($amount <= 0) {
             return 0.0;
         }

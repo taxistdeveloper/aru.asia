@@ -31,7 +31,8 @@ $shareText = $shareText ?? 'Присоединяйтесь к Aru — разме
             </li>
             <li class="mt-2">
                 Заходите в аккаунт хотя бы раз в <?= PartnerReclaim::INACTIVE_MONTHS ?> месяцев. Если не заходить дольше, невыведенный остаток аннулируется,
-                и так каждые <?= PartnerReclaim::INACTIVE_MONTHS ?> месяцев, пока вы не войдёте. Уже поданные заявки на вывод это не затрагивает.
+                и так каждые <?= PartnerReclaim::INACTIVE_MONTHS ?> месяцев, пока вы не войдёте. Уже поданные заявки на вывод
+                и начисленное до <?= date('d.m.Y', strtotime(PartnerReclaim::RULE_PUBLISHED_AT)) ?> это не затрагивает.
             </li>
         </ol>
     </section>

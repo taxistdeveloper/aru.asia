@@ -128,12 +128,14 @@ class PartnerEarning
         return $stmt->fetchAll() ?: [];
     }
 
-    public function sumByPartner(int $partnerUserId): float
+    /** @param string|null $before учитывать только начисленное раньше этой даты */
+    public function sumByPartner(int $partnerUserId, ?string $before = null): float
     {
         $stmt = $this->db->prepare(
             'SELECT COALESCE(SUM(amount), 0) FROM partner_earnings WHERE partner_user_id = :uid'
+            . ($before !== null ? ' AND created_at < :before' : '')
         );
-        $stmt->execute([':uid' => $partnerUserId]);
+        $stmt->execute([':uid' => $partnerUserId] + ($before !== null ? [':before' => $before] : []));
         return (float)$stmt->fetchColumn();
     }
 }

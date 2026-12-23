@@ -59,6 +59,7 @@ class Partner
         $folder = ($abandoned ? '' : 'NOT ') . PartnerReclaim::abandonedSql();
         $lastSeen = PartnerReclaim::lastSeenSql();
         $nextReset = PartnerReclaim::nextResetSql();
+        $ruleDate = PartnerReclaim::RULE_PUBLISHED_AT;
         $sql = "
             SELECT
                 u.id,
@@ -81,6 +82,7 @@ class Partner
                 COALESCE(rr.referrals_count, 0) AS referrals_count,
                 COALESCE(ee.earned, 0) AS earned,
                 COALESCE(ee.annulled, 0) AS annulled,
+                COALESCE(ee.earned_before_rule, 0) AS earned_before_rule,
                 ee.last_income_at,
                 COALESCE(pp.paid, 0) AS paid,
                 COALESCE(rv.reserved, 0) AS reserved
@@ -100,6 +102,7 @@ class Partner
             LEFT JOIN (
                 SELECT partner_user_id,
                        SUM(amount) AS earned,
+                       SUM(CASE WHEN created_at < '{$ruleDate}' THEN amount ELSE 0 END) AS earned_before_rule,
                        SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END) AS annulled,
                        MAX(CASE WHEN amount > 0 THEN created_at END) AS last_income_at
                 FROM partner_earnings
@@ -142,6 +145,7 @@ class Partner
             $row['paid'] = round($paid, 2);
             $row['reserved'] = round($reserved, 2);
             $row['available'] = round(max(0, $earned - $reserved), 2);
+            $row['protected'] = min($row['available'], PartnerReclaim::protectedAmount((float)$row['earned_before_rule'], $reserved));
             $row['remaining'] = round(max(0, $earned - $paid), 2);
             $row['companies_count'] = (int)$row['companies_count'];
             $row['referrals_count'] = (int)$row['referrals_count'];

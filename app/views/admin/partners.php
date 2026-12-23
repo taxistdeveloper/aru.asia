@@ -138,7 +138,7 @@ $pendingPayouts = $pendingPayouts ?? [];
             <div class="card-body">
                 <p class="small text-muted">
                     Не заходили <?= PartnerReclaim::INACTIVE_MONTHS ?> мес. или удалились сами. Остаток обнуляется каждые
-                    <?= PartnerReclaim::INACTIVE_MONTHS ?> мес., пока человек не зайдёт. После удаления ссылка не работает,
+                    <?= PartnerReclaim::INACTIVE_MONTHS ?> мес., пока человек не зайдёт; начисленное до <?= date('d.m.Y', strtotime(PartnerReclaim::RULE_PUBLISHED_AT)) ?> не обнуляется. После удаления ссылка не работает,
                     а оплаты от приглашённых идут на рабочий кошелёк.
                 </p>
                 <div class="table-responsive">
@@ -170,7 +170,12 @@ $pendingPayouts = $pendingPayouts ?? [];
                                         <small class="text-muted">#<?= (int)$p['id'] ?> · <?= Helper::escape($p['email']) ?></small>
                                     </td>
                                     <td><?= (int)$p['referrals_count'] ?></td>
-                                    <td class="fw-semibold text-nowrap"><?= Helper::escape(Partner::formatMoney((float)$p['available'])) ?></td>
+                                    <td class="text-nowrap">
+                                        <span class="fw-semibold"><?= Helper::escape(Partner::formatMoney((float)$p['available'])) ?></span>
+                                        <?php if ($p['protected'] > 0): ?>
+                                            <div class="small text-muted">не обнуляется: <?= Helper::escape(Partner::formatMoney((float)$p['protected'])) ?></div>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-nowrap"><?= Helper::escape(Partner::formatMoney((float)$p['annulled'])) ?></td>
                                     <td><small><?= !empty($p['last_income_at']) ? Helper::escape(date('d.m.Y', strtotime($p['last_income_at']))) : '—' ?></small></td>
                                     <td><small><?= !empty($p['last_activity_at']) ? Helper::escape(date('d.m.Y', strtotime($p['last_activity_at']))) : 'нет входов' ?></small></td>
@@ -181,7 +186,7 @@ $pendingPayouts = $pendingPayouts ?? [];
                                                 <a href="<?= BASE_URL ?>admin/partners/view?id=<?= (int)$p['id'] ?>" class="btn btn-sm btn-primary">Кабинет</a>
                                             <?php endif; ?>
                                             <form method="POST" action="<?= BASE_URL ?>admin/partners/delete-abandoned"
-                                                  onsubmit="return confirm('Удалить аккаунт навсегда? Ссылка перестанет работать, приглашённые перейдут на рабочий кошелёк.');">
+                                                  onsubmit="return confirm('Удалить аккаунт навсегда? Ссылка перестанет работать, приглашённые перейдут на рабочий кошелёк.<?= $p['protected'] > 0 ? ' Внимание: в кошельке ' . Helper::escape(Partner::formatMoney((float)$p['protected'])) . ' начислено до правила об обнулении, партнёр может их потребовать.' : '' ?>');">
                                                 <input type="hidden" name="user_id" value="<?= (int)$p['id'] ?>">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
                                             </form>
