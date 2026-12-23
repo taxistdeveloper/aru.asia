@@ -4,6 +4,7 @@
  */
 ob_start();
 $partners = $partners ?? [];
+$abandoned = $abandoned ?? [];
 $pendingPayouts = $pendingPayouts ?? [];
 ?>
 
@@ -47,7 +48,7 @@ $pendingPayouts = $pendingPayouts ?? [];
 
     <?php if (!empty($reclaimedNow)): ?>
         <div class="alert alert-info">
-            На рабочий кошелёк передано неактивных аккаунтов: <strong><?= (int)$reclaimedNow ?></strong>
+            Обнулено кошельков неактивных партнёров: <strong><?= (int)$reclaimedNow ?></strong>
         </div>
     <?php endif; ?>
 
@@ -126,6 +127,73 @@ $pendingPayouts = $pendingPayouts ?? [];
                 </div>
             </div>
         </div>
+    <?php endif; ?>
+
+    <?php if (!empty($abandoned)): ?>
+        <details class="card mb-4">
+            <summary class="card-header">
+                <i class="bi bi-folder-fill text-warning"></i>
+                <strong>Заброшенные аккаунты (<?= count($abandoned) ?>)</strong>
+            </summary>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Не заходили <?= PartnerReclaim::INACTIVE_MONTHS ?> мес. или удалились сами. Остаток обнуляется каждые
+                    <?= PartnerReclaim::INACTIVE_MONTHS ?> мес., пока человек не зайдёт. После удаления ссылка не работает,
+                    а оплаты от приглашённых идут на рабочий кошелёк.
+                </p>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Партнёр</th>
+                                <th>Кто с ссылки</th>
+                                <th>В кошельке</th>
+                                <th>Аннулировано</th>
+                                <th>Последнее поступление</th>
+                                <th>Был на сайте</th>
+                                <th>Обнуление</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($abandoned as $p): ?>
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">
+                                            <?= Helper::escape($p['full_name'] ?: '—') ?>
+                                            <?php if (!empty($p['deleted_at'])): ?>
+                                                <span class="badge bg-danger">Удалился</span>
+                                            <?php elseif (!empty($p['earnings_redirect_user_id'])): ?>
+                                                <span class="badge bg-secondary">Ссылка передана</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <small class="text-muted">#<?= (int)$p['id'] ?> · <?= Helper::escape($p['email']) ?></small>
+                                    </td>
+                                    <td><?= (int)$p['referrals_count'] ?></td>
+                                    <td class="fw-semibold text-nowrap"><?= Helper::escape(Partner::formatMoney((float)$p['available'])) ?></td>
+                                    <td class="text-nowrap"><?= Helper::escape(Partner::formatMoney((float)$p['annulled'])) ?></td>
+                                    <td><small><?= !empty($p['last_income_at']) ? Helper::escape(date('d.m.Y', strtotime($p['last_income_at']))) : '—' ?></small></td>
+                                    <td><small><?= !empty($p['last_activity_at']) ? Helper::escape(date('d.m.Y', strtotime($p['last_activity_at']))) : 'нет входов' ?></small></td>
+                                    <td><small><?= Helper::escape(date('d.m.Y', strtotime($p['next_reset_at']))) ?></small></td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <?php if (empty($p['deleted_at'])): ?>
+                                                <a href="<?= BASE_URL ?>admin/partners/view?id=<?= (int)$p['id'] ?>" class="btn btn-sm btn-primary">Кабинет</a>
+                                            <?php endif; ?>
+                                            <form method="POST" action="<?= BASE_URL ?>admin/partners/delete-abandoned"
+                                                  onsubmit="return confirm('Удалить аккаунт навсегда? Ссылка перестанет работать, приглашённые перейдут на рабочий кошелёк.');">
+                                                <input type="hidden" name="user_id" value="<?= (int)$p['id'] ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </details>
     <?php endif; ?>
 
     <div class="card">

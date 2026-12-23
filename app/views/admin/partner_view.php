@@ -231,7 +231,7 @@ $payouts = $cabinet['payouts'] ?? [];
                                 <?php foreach ($earnings as $e): ?>
                                     <tr>
                                         <td><small><?= Helper::escape(date('d.m.Y H:i', strtotime($e['created_at']))) ?></small></td>
-                                        <td class="text-success fw-semibold">+<?= Helper::escape(Partner::formatMoney((float)$e['amount'])) ?></td>
+                                        <td class="<?= (float)$e['amount'] < 0 ? 'text-danger' : 'text-success' ?> fw-semibold"><?= (float)$e['amount'] > 0 ? '+' : '' ?><?= Helper::escape(Partner::formatMoney((float)$e['amount'])) ?></td>
                                         <td><?= Helper::escape($e['company_name'] ?? '—') ?></td>
                                         <td><?= Helper::escape($e['description'] ?? '—') ?></td>
                                     </tr>

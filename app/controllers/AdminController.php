@@ -1379,6 +1379,7 @@ class AdminController
 
         View::render('admin/partners', [
             'partners' => $this->partnerModel->getPartnersList(),
+            'abandoned' => $this->partnerModel->getPartnersList(200, true),
             'pendingPayouts' => $this->partnerPayoutModel->getPending(50),
             'finance' => $this->partnerModel->getFinanceBoard(),
             'houseBalance' => $houseId ? $this->partnerModel->getBalance($houseId) : null,
@@ -1386,6 +1387,37 @@ class AdminController
             'reclaimedNow' => $reclaimedNow,
             'isMobile' => View::isMobile(),
         ]);
+    }
+
+    /**
+     * Удаляет заброшенный аккаунт: ссылка перестаёт работать, приглашённые переходят на рабочий кошелёк.
+     */
+    public function partnerDeleteAbandoned()
+    {
+        $this->requirePartnerStaff();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            Helper::redirect('admin/partners');
+            return;
+        }
+
+        $userId = (int)($_POST['user_id'] ?? 0);
+        $user = $userId ? $this->userModel->findById($userId) : null;
+
+        if (!$user) {
+            $_SESSION['error_message'] = 'Пользователь не найден';
+        } elseif (!PartnerReclaim::isAbandoned($userId)) {
+            $_SESSION['error_message'] = 'Пользователь снова заходил на сайт — аккаунт не удалён';
+        } elseif ($this->partnerPayoutModel->hasOpen($userId)) {
+            $_SESSION['error_message'] = 'Сначала обработайте заявку этого партнёра на вывод';
+        } elseif ($this->userModel->delete($userId)) {
+            ActivityLogger::warning('admin.user_delete', 'Заброшенный аккаунт партнёра удалён', 'user', $userId, ['panel' => 'partners'], $userId, $user['email']);
+            $_SESSION['success_message'] = 'Аккаунт удалён, ссылка больше не работает. Оплаты от приглашённых идут на рабочий кошелёк';
+        } else {
+            $_SESSION['error_message'] = 'Ошибка при удалении пользователя';
+        }
+
+        Helper::redirect('admin/partners');
     }
 
     /**

@@ -183,6 +183,15 @@ class PartnerPayout
         return $stmt->rowCount() === 1;
     }
 
+    public function hasOpen(int $partnerUserId): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM partner_payouts WHERE partner_user_id = :uid AND status IN ('pending','approved') LIMIT 1"
+        );
+        $stmt->execute([':uid' => $partnerUserId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     /** Незавершённые заявки: ждут проверки или перевода. */
     public function getPending(int $limit = 100): array
     {

@@ -168,6 +168,7 @@ class Router
         $this->routes['admin/logs'] = ['controller' => 'Admin', 'method' => 'logs'];
         $this->routes['admin/activity-logs'] = ['controller' => 'Admin', 'method' => 'activityLogs'];
         $this->routes['admin/partners'] = ['controller' => 'Admin', 'method' => 'partners'];
+        $this->routes['admin/partners/delete-abandoned'] = ['controller' => 'Admin', 'method' => 'partnerDeleteAbandoned'];
         $this->routes['admin/partners/view'] = ['controller' => 'Admin', 'method' => 'partnerView'];
         $this->routes['admin/partners/add-earning'] = ['controller' => 'Admin', 'method' => 'partnerAddEarning'];
         $this->routes['admin/partners/update-company-status'] = ['controller' => 'Admin', 'method' => 'partnerUpdateCompanyStatus'];

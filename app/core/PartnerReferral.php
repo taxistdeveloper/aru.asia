@@ -117,7 +117,7 @@ class PartnerReferral
     }
 
     /**
-     * Если ссылка неактивного аккаунта уже передана рабочему кошельку,
+     * Если ссылка аккаунта уже передана рабочему кошельку или партнёр удалён,
      * новые оплаты и регистрации идут туда.
      */
     public static function walletUserId(int $partnerUserId): int
@@ -127,6 +127,9 @@ class PartnerReferral
         }
 
         $user = (new User())->findById($partnerUserId);
+        if (!$user) {
+            return PartnerReclaim::houseUserId();
+        }
         $redirect = (int)($user['earnings_redirect_user_id'] ?? 0);
         if ($redirect > 0 && $redirect !== $partnerUserId) {
             return $redirect;

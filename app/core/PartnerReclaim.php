@@ -1,14 +1,21 @@
 <?php
 
 /**
- * Если партнёр не заходит 12 месяцев, невыведенный остаток
- * и люди с его ссылки переходят на рабочий кошелёк Aru.
+ * Заброшенные кошельки партнёров.
+ *
+ * Не заходил 6 месяцев — невыведенный остаток обнуляется (запись уходит на рабочий кошелёк Aru,
+ * деньги в банке не двигаются). Ссылка и приглашённые остаются за партнёром, начисления идут дальше,
+ * и через 6 месяцев после обнуления всё повторяется, пока он не зайдёт.
  * Уже поданные заявки на выплату не трогаем.
+ *
+ * Приглашённые переходят на рабочий кошелёк только при окончательном удалении аккаунта.
  */
 
 class PartnerReclaim
 {
-    public const INACTIVE_MONTHS = 12;
+    public const INACTIVE_MONTHS = 6;
+    /** С этой даты сайт записывает last_activity_at. До неё о заходах ничего не известно. */
+    private const ACTIVITY_TRACKED_SINCE = '2026-08-18';
     public const HOUSE_EMAIL = 'house-wallet@aru.asia';
 
     public static function runIfDue(): void
@@ -91,118 +98,94 @@ class PartnerReclaim
         return (int)$created['id'];
     }
 
+    /** SQL: когда пользователь (алиас u) последний раз был на сайте. */
+    public static function lastSeenSql(): string
+    {
+        return "COALESCE(u.last_activity_at, GREATEST(u.created_at, '" . self::ACTIVITY_TRACKED_SINCE . "'))";
+    }
+
+    /** SQL-условие: аккаунт (алиас u) заброшен — давно не заходил или удалился сам. */
+    public static function abandonedSql(): string
+    {
+        return '(COALESCE(u.is_house_wallet, 0) = 0 AND (u.deleted_at IS NOT NULL OR '
+            . self::lastSeenSql() . ' < DATE_SUB(NOW(), INTERVAL ' . (int)self::INACTIVE_MONTHS . ' MONTH)))';
+    }
+
+    /** SQL: дата ближайшего обнуления кошелька. */
+    public static function nextResetSql(): string
+    {
+        $seen = self::lastSeenSql();
+        return "DATE_ADD(GREATEST({$seen}, COALESCE(u.partner_reclaimed_at, {$seen})), INTERVAL "
+            . (int)self::INACTIVE_MONTHS . ' MONTH)';
+    }
+
+    public static function isAbandoned(int $userId): bool
+    {
+        $stmt = Database::getInstance()->getConnection()->prepare(
+            'SELECT 1 FROM users u WHERE u.id = :id AND ' . self::abandonedSql()
+        );
+        $stmt->execute([':id' => $userId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     /**
-     * @return int сколько аккаунтов передано
+     * Обнуляет кошельки, у которых подошёл срок.
+     *
+     * @return int сколько кошельков обнулено
      */
     public static function reclaimDormant(): int
     {
         PartnerSchema::ensure();
         $houseId = self::houseUserId();
         $db = Database::getInstance()->getConnection();
-        $months = (int)self::INACTIVE_MONTHS;
 
-        $sql = "
-            SELECT u.id
-            FROM users u
-            WHERE COALESCE(u.is_house_wallet, 0) = 0
-              AND u.id <> :house_id
-              AND COALESCE(u.last_activity_at, u.created_at) < DATE_SUB(NOW(), INTERVAL {$months} MONTH)
-              AND (
-                    COALESCE((SELECT SUM(amount) FROM partner_earnings e WHERE e.partner_user_id = u.id), 0)
-                    - COALESCE((
-                        SELECT SUM(amount) FROM partner_payouts p
-                        WHERE p.partner_user_id = u.id
-                          AND p.status IN ('pending','approved','paid')
-                    ), 0) > 0.009
-                 OR EXISTS (
-                        SELECT 1 FROM users r
-                        WHERE r.referred_by_partner_user_id = u.id
-                        LIMIT 1
-                    )
-                 OR EXISTS (
-                        SELECT 1 FROM partner_companies c
-                        WHERE c.partner_user_id = u.id
-                        LIMIT 1
-                    )
-                 OR (COALESCE(u.is_partner, 0) = 1 AND u.earnings_redirect_user_id IS NULL)
-              )
-        ";
+        // Срок отмечаем и при нулевом остатке: следующий отсчёт всегда ровно 6 месяцев
+        $stmt = $db->query(
+            'SELECT u.id FROM users u
+             WHERE COALESCE(u.is_house_wallet, 0) = 0
+               AND ' . self::nextResetSql() . ' < NOW()
+               AND (
+                    COALESCE(u.is_partner, 0) = 1
+                 OR EXISTS (SELECT 1 FROM partner_earnings e WHERE e.partner_user_id = u.id)
+                 OR EXISTS (SELECT 1 FROM users r WHERE r.referred_by_partner_user_id = u.id)
+                 OR EXISTS (SELECT 1 FROM partner_companies c WHERE c.partner_user_id = u.id)
+               )'
+        );
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([':house_id' => $houseId]);
-        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
-
-        $moved = 0;
-        foreach ($ids as $id) {
-            if (self::reclaimOne((int)$id, $houseId)) {
-                $moved++;
+        $reset = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $id) {
+            if (self::resetWallet((int)$id, $houseId)) {
+                $reset++;
             }
         }
 
-        return $moved;
+        return $reset;
     }
 
-    private static function reclaimOne(int $userId, int $houseId): bool
+    /** @return bool обнулён ли ненулевой остаток */
+    private static function resetWallet(int $userId, int $houseId): bool
     {
-        if ($userId <= 0 || $userId === $houseId) {
-            return false;
-        }
-
         $db = Database::getInstance()->getConnection();
-        $partner = new Partner();
-        $userModel = new User();
-        $companyModel = new PartnerCompany();
-        $earningModel = new PartnerEarning();
-
         $db->beginTransaction();
         try {
-            $lock = $db->prepare('SELECT id, is_house_wallet, earnings_redirect_user_id FROM users WHERE id = :id FOR UPDATE');
+            // Под блокировкой проверяем срок ещё раз: человек мог только что зайти
+            $lock = $db->prepare(
+                'SELECT u.id FROM users u WHERE u.id = :id AND ' . self::nextResetSql() . ' < NOW() FOR UPDATE'
+            );
             $lock->execute([':id' => $userId]);
-            $row = $lock->fetch();
-            if (!$row || !empty($row['is_house_wallet'])) {
+            if (!$lock->fetchColumn()) {
                 $db->rollBack();
                 return false;
             }
 
-            $balance = $partner->getBalance($userId);
-            $available = (float)$balance['available'];
-            $referrals = $userModel->reassignReferrals($userId, $houseId);
-            $companies = $companyModel->reassignAll($userId, $houseId);
-
-            $redirected = false;
-            if (empty($row['earnings_redirect_user_id'])) {
-                $db->prepare(
-                    'UPDATE users
-                     SET earnings_redirect_user_id = :house, partner_reclaimed_at = NOW(), updated_at = NOW()
-                     WHERE id = :id'
-                )->execute([
-                    ':house' => $houseId,
-                    ':id' => $userId,
-                ]);
-                $redirected = true;
-            }
-
-            if ($available > 0) {
-                $debit = $earningModel->create([
-                    'partner_user_id' => $userId,
-                    'amount' => -1 * $available,
-                    'description' => 'Перевод невыведенного остатка на рабочий кошелёк: аккаунт неактивен '
-                        . self::INACTIVE_MONTHS . ' мес.',
-                ]);
-                $credit = $earningModel->create([
-                    'partner_user_id' => $houseId,
-                    'amount' => $available,
-                    'description' => 'Остаток неактивного аккаунта #' . $userId
-                        . ' (' . self::INACTIVE_MONTHS . ' мес. без входа)',
-                ]);
-                if (!$debit || !$credit) {
-                    throw new RuntimeException('Не удалось перевести остаток #' . $userId);
-                }
-            } elseif (!$redirected && $referrals === 0 && $companies === 0) {
-                $db->rollBack();
-                return false;
-            }
-
+            $months = self::INACTIVE_MONTHS;
+            $amount = self::moveBalance(
+                $userId,
+                $houseId,
+                "Остаток аннулирован: не было входа {$months} мес.",
+                "Аннулированный остаток аккаунта #{$userId} ({$months} мес. без входа)"
+            );
+            $db->prepare('UPDATE users SET partner_reclaimed_at = NOW() WHERE id = :id')->execute([':id' => $userId]);
             $db->commit();
         } catch (Throwable $e) {
             if ($db->inTransaction()) {
@@ -212,21 +195,86 @@ class PartnerReclaim
             return false;
         }
 
+        if ($amount <= 0) {
+            return false;
+        }
+
         ActivityLogger::info(
-            'partner.reclaim_dormant',
-            'Неактивный аккаунт передан на рабочий кошелёк',
+            'partner.wallet_reset',
+            'Кошелёк неактивного партнёра обнулён',
             'user',
             $userId,
-            [
-                'house_user_id' => $houseId,
-                'available' => $available,
-                'referrals' => $referrals,
-                'companies' => $companies,
-                'months' => self::INACTIVE_MONTHS,
-            ],
+            ['house_user_id' => $houseId, 'amount' => $amount, 'months' => $months],
             $userId
         );
-
         return true;
+    }
+
+    /**
+     * Перед окончательным удалением аккаунта: остаток, приглашённые и компании
+     * переходят на рабочий кошелёк, чтобы оплаты от них шли напрямую Aru.
+     */
+    public static function handOver(int $userId): void
+    {
+        PartnerSchema::ensure();
+        $db = Database::getInstance()->getConnection();
+
+        $check = $db->prepare(
+            'SELECT COALESCE(u.is_house_wallet, 0) = 0 AND (
+                    EXISTS (SELECT 1 FROM partner_earnings e WHERE e.partner_user_id = u.id)
+                 OR EXISTS (SELECT 1 FROM users r WHERE r.referred_by_partner_user_id = u.id)
+                 OR EXISTS (SELECT 1 FROM partner_companies c WHERE c.partner_user_id = u.id)
+             ) FROM users u WHERE u.id = :id'
+        );
+        $check->execute([':id' => $userId]);
+        if (!$check->fetchColumn()) {
+            return;
+        }
+
+        $houseId = self::houseUserId();
+        $db->beginTransaction();
+        try {
+            $db->prepare('SELECT id FROM users WHERE id = :id FOR UPDATE')->execute([':id' => $userId]);
+            $amount = self::moveBalance(
+                $userId,
+                $houseId,
+                'Остаток аннулирован: аккаунт удалён',
+                "Остаток удалённого аккаунта #{$userId}"
+            );
+            $referrals = (new User())->reassignReferrals($userId, $houseId);
+            $companies = (new PartnerCompany())->reassignAll($userId, $houseId);
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+
+        ActivityLogger::info(
+            'partner.hand_over',
+            'Приглашённые удалённого партнёра переданы на рабочий кошелёк',
+            'user',
+            $userId,
+            ['house_user_id' => $houseId, 'amount' => $amount, 'referrals' => $referrals, 'companies' => $companies],
+            $userId
+        );
+    }
+
+    /** Переносит доступный остаток между кошельками. Вызывать внутри транзакции. */
+    private static function moveBalance(int $fromId, int $toId, string $debitNote, string $creditNote): float
+    {
+        $amount = (float)(new Partner())->getBalance($fromId)['available'];
+        if ($amount <= 0) {
+            return 0.0;
+        }
+
+        $earnings = new PartnerEarning();
+        if (!$earnings->create(['partner_user_id' => $fromId, 'amount' => -$amount, 'description' => $debitNote])
+            || !$earnings->create(['partner_user_id' => $toId, 'amount' => $amount, 'description' => $creditNote])
+        ) {
+            throw new RuntimeException('Не удалось перенести остаток #' . $fromId);
+        }
+        return $amount;
     }
 }

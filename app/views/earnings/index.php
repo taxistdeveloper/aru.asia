@@ -54,6 +54,9 @@ $reserved = (float)($balance['reserved'] ?? 0) - (float)($balance['paid'] ?? 0);
             <strong><?= $companiesCount ?></strong>
         </a>
     </section>
+    <?php if ($isPartner || (float)$balance['available'] > 0): ?>
+        <p class="earn-note">Заходите в аккаунт хотя бы раз в <?= PartnerReclaim::INACTIVE_MONTHS ?> месяцев: если не заходить дольше, невыведенный остаток аннулируется.</p>
+    <?php endif; ?>
     <?php if ($reserved > 0): ?>
         <p class="earn-note">В заявках на выплату: <?= Helper::escape(Partner::formatMoney($reserved)) ?></p>
     <?php endif; ?>

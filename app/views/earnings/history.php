@@ -129,12 +129,12 @@ $openMonth = $openYear ? (int)max(array_keys($tree[$openYear])) : 0;
                                                 <?php endif; ?>
                                                 <span class="earn-row-meta d-block">Начислений: <?= (int)$person['count'] ?></span>
                                             </span>
-                                            <span class="earn-row-sum">+<?= Helper::escape($money($person['sum'])) ?></span>
+                                            <span class="earn-row-sum<?= $person['sum'] < 0 ? ' text-danger' : '' ?>"><?= $person['sum'] > 0 ? '+' : '' ?><?= Helper::escape($money($person['sum'])) ?></span>
                                         </<?= $tag ?>>
                                     <?php endforeach; ?>
                                     <div class="earn-month-total">
                                         <span>Итого за <?= mb_strtolower($monthNames[(int)$m]) ?></span>
-                                        <span>+<?= Helper::escape($money($data['total'])) ?></span>
+                                        <span><?= $data['total'] > 0 ? '+' : '' ?><?= Helper::escape($money($data['total'])) ?></span>
                                     </div>
                                 </div>
                             </details>

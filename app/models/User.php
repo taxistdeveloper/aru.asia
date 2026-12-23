@@ -75,7 +75,7 @@ class User
 
     /**
      * Передаёт всех приглашённых по ссылке другому кошельку.
-     * Используется только когда аккаунт неактивен 12 месяцев.
+     * Используется только при окончательном удалении аккаунта партнёра.
      */
     public function reassignReferrals(int $fromUserId, int $toUserId): int
     {
@@ -754,6 +754,14 @@ class User
     {
         $userId = (int)$userId;
         if ($userId <= 0) {
+            return false;
+        }
+
+        // Остаток и приглашённые партнёра — на рабочий кошелёк. Не вышло — не удаляем, чтобы не потерять их
+        try {
+            PartnerReclaim::handOver($userId);
+        } catch (Throwable $e) {
+            error_log('User::delete hand over #' . $userId . ': ' . $e->getMessage());
             return false;
         }
 

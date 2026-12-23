@@ -51,9 +51,14 @@ class Partner
     /**
      * Список партнёров: только те, кто уже кого-то привёл (человека или компанию).
      * Плюс рабочий кошелёк и те, у кого есть деньги или заявка на вывод, — чтобы их не потерять.
+     *
+     * @param bool $abandoned true — папка заброшенных аккаунтов, false — все остальные
      */
-    public function getPartnersList(int $limit = 200): array
+    public function getPartnersList(int $limit = 200, bool $abandoned = false): array
     {
+        $folder = ($abandoned ? '' : 'NOT ') . PartnerReclaim::abandonedSql();
+        $lastSeen = PartnerReclaim::lastSeenSql();
+        $nextReset = PartnerReclaim::nextResetSql();
         $sql = "
             SELECT
                 u.id,
@@ -62,6 +67,9 @@ class Partner
                 u.city,
                 u.created_at,
                 u.last_activity_at,
+                u.deleted_at,
+                {$lastSeen} AS last_seen_at,
+                {$nextReset} AS next_reset_at,
                 u.is_partner,
                 u.is_house_wallet,
                 u.partner_reclaimed_at,
@@ -72,6 +80,8 @@ class Partner
                 COALESCE(cc.companies_count, 0) AS companies_count,
                 COALESCE(rr.referrals_count, 0) AS referrals_count,
                 COALESCE(ee.earned, 0) AS earned,
+                COALESCE(ee.annulled, 0) AS annulled,
+                ee.last_income_at,
                 COALESCE(pp.paid, 0) AS paid,
                 COALESCE(rv.reserved, 0) AS reserved
             FROM users u
@@ -88,7 +98,10 @@ class Partner
                 GROUP BY referred_by_partner_user_id
             ) rr ON rr.partner_user_id = u.id
             LEFT JOIN (
-                SELECT partner_user_id, SUM(amount) AS earned
+                SELECT partner_user_id,
+                       SUM(amount) AS earned,
+                       SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END) AS annulled,
+                       MAX(CASE WHEN amount > 0 THEN created_at END) AS last_income_at
                 FROM partner_earnings
                 GROUP BY partner_user_id
             ) ee ON ee.partner_user_id = u.id
@@ -111,6 +124,7 @@ class Partner
                  OR COALESCE(ee.earned, 0) <> 0
                  OR COALESCE(rv.reserved, 0) <> 0
               )
+              AND {$folder}
             ORDER BY COALESCE(u.is_house_wallet, 0) DESC, COALESCE(ee.earned, 0) DESC, companies_count DESC, u.id DESC
             LIMIT :lim
         ";

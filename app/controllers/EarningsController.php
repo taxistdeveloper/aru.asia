@@ -273,7 +273,10 @@ class EarningsController
             $amount = (float)$e['amount'];
             $tree[$y][$m]['total'] += $amount;
 
-            if (!empty($e['person_id'])) {
+            if ($amount < 0) {
+                $key = 'annulled';
+                $e['company_name'] = 'Остаток аннулирован: не было входа ' . PartnerReclaim::INACTIVE_MONTHS . ' мес.';
+            } elseif (!empty($e['person_id'])) {
                 $key = 'u' . (int)$e['person_id'];
             } elseif (!empty($e['company_id'])) {
                 $key = 'c' . (int)$e['company_id'];
