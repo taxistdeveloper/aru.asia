@@ -1083,18 +1083,18 @@ ob_start();
                                 <div class="price-grid" id="priceGrid">
                                     <div class="price-card active" data-period="1">
                                         <div class="price-card-period">1 месяц</div>
-                                        <div class="price-card-amount" data-amount-period="1">2 000 тг</div>
-                                        <div class="price-card-monthly" data-monthly-period="1">2 000 тг / мес</div>
+                                        <div class="price-card-amount" data-amount-period="1"><?= number_format(PartnerReferral::calcTariffAmount('1', 1), 0, ',', ' ') ?> тг</div>
+                                        <div class="price-card-monthly" data-monthly-period="1"><?= number_format(PartnerReferral::calcTariffAmount('1', 1) / 1, 0, ',', ' ') ?> тг / мес</div>
                                     </div>
                                     <div class="price-card" data-period="3">
                                         <div class="price-card-period">3 месяца</div>
-                                        <div class="price-card-amount" data-amount-period="3">6 000 тг</div>
-                                        <div class="price-card-monthly" data-monthly-period="3">2 000 тг / мес</div>
+                                        <div class="price-card-amount" data-amount-period="3"><?= number_format(PartnerReferral::calcTariffAmount('1', 3), 0, ',', ' ') ?> тг</div>
+                                        <div class="price-card-monthly" data-monthly-period="3"><?= number_format(PartnerReferral::calcTariffAmount('1', 3) / 3, 0, ',', ' ') ?> тг / мес</div>
                                     </div>
                                     <div class="price-card" data-period="6">
                                         <div class="price-card-period">6 месяцев</div>
-                                        <div class="price-card-amount" data-amount-period="6">12 000 тг</div>
-                                        <div class="price-card-monthly" data-monthly-period="6">2 000 тг / мес</div>
+                                        <div class="price-card-amount" data-amount-period="6"><?= number_format(PartnerReferral::calcTariffAmount('1', 6), 0, ',', ' ') ?> тг</div>
+                                        <div class="price-card-monthly" data-monthly-period="6"><?= number_format(PartnerReferral::calcTariffAmount('1', 6) / 6, 0, ',', ' ') ?> тг / мес</div>
                                     </div>
                                 </div>
                             </div>
@@ -1763,39 +1763,8 @@ ob_start();
         // Запоминаем последние выбранные города (не "ВСЕ ГОРОДА"), чтобы вернуть их при переключении режимов
         let lastNonAllCityValues = [];
 
-        // Синхронизировано с PartnerReferral::tariffs() (без скидки)
-        const adTariffs = {
-            '1': {
-                '1': 2000,
-                '3': 6000,
-                '6': 12000
-            },
-            '2': {
-                '1': 4000,
-                '3': 12000,
-                '6': 24000
-            },
-            '3': {
-                '1': 6000,
-                '3': 18000,
-                '6': 36000
-            },
-            '4': {
-                '1': 8000,
-                '3': 24000,
-                '6': 48000
-            },
-            '5': {
-                '1': 10000,
-                '3': 30000,
-                '6': 60000
-            },
-            'all': {
-                '1': 10000,
-                '3': 30000,
-                '6': 60000
-            }
-        };
+        // Цены в тенге: [число городов][месяцев]
+        const adTariffs = <?= json_encode(PartnerReferral::tariffs()) ?>;
 
         function formatCurrency(value, currency) {
             currency = currency || currentCurrency;
