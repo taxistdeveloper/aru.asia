@@ -84,19 +84,6 @@ ob_start();
             font-weight: 600;
         }
 
-        .info-section p {
-            margin-bottom: 12px;
-            font-size: 0.95rem;
-            line-height: 1.6;
-        }
-
-        .info-section strong {
-            display: inline-block;
-            min-width: 90px;
-            color: #667eea;
-            font-weight: 600;
-        }
-
         .photos-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -328,9 +315,335 @@ ob_start();
     .progress-section .progress-bar.bg-profile-primary.progress-bar-animated::before {
         animation: 1s linear infinite progress-bar-stripes;
     }
+
+    /* Карточки кабинета с цветной шапкой */
+    .mobile-page-container .card.ads-section,
+    .mobile-page-container .card.info-card {
+        border: none;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+    }
+
+    .mobile-page-container .card.ads-section {
+        box-shadow: 0 6px 20px rgba(21, 115, 71, 0.18);
+    }
+
+    .mobile-page-container .card.info-card {
+        box-shadow: 0 6px 20px rgba(118, 75, 162, 0.18);
+    }
+
+    .mobile-page-container .card .card-title.cabinet-card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        padding: 14px 16px;
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .ads-section .cabinet-card-head {
+        background: linear-gradient(135deg, #198754 0%, #126c43 100%);
+    }
+
+    .info-card .cabinet-card-head {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .mobile-page-container .card.ads-section > .card-body {
+        padding: 0;
+    }
+
+    .mobile-page-container .card.info-card > .card-body {
+        padding: 4px 16px 12px;
+    }
+
+    /* Строки объявлений */
+    .profile-announcements-accordion .accordion-item,
+    .profile-announcements-accordion .accordion-item:first-of-type,
+    .profile-announcements-accordion .accordion-item:last-of-type {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .profile-announcements-accordion .accordion-item + .accordion-item {
+        border-top: 1px solid #edf0f4;
+    }
+
+    .mobile-page-container .profile-announcements-accordion .accordion-header {
+        margin: 0;
+    }
+
+    .profile-announcements-accordion .accordion-button {
+        min-height: 60px;
+        padding: 10px 16px;
+        color: #2d3748;
+        font-size: 1rem;
+        border-radius: 0 !important;
+    }
+
+    .profile-announcements-accordion .accordion-button:not(.collapsed) {
+        background-color: #eef7f2;
+        color: #126c43;
+    }
+
+    .profile-announcements-accordion .accordion-button:focus {
+        box-shadow: none;
+    }
+
+    .profile-announcements-accordion .accordion-button:focus-visible {
+        box-shadow: inset 0 0 0 2px #198754;
+    }
+
+    .profile-announcements-accordion .accordion-button::after {
+        flex-shrink: 0;
+        width: 1rem;
+        height: 1rem;
+        background-size: 1rem;
+    }
+
+    .announcement-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        margin-right: 4px;
+        border-radius: 10px;
+        background: #e3f3ea;
+        color: #198754;
+        font-size: 1.05rem;
+    }
+
+    /* Данные профиля */
+    .info-list {
+        margin: 0;
+    }
+
+    .info-row {
+        display: flex;
+        gap: 16px;
+        padding: 12px 0;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .info-row:last-child {
+        border-bottom: 0;
+    }
+
+    .info-row dt {
+        flex: 0 0 90px;
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+    .info-row dd {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        color: #2d3748;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+
+    .info-row-about {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .info-row-about dt {
+        flex-basis: auto;
+    }
+
+    .info-row-about dd {
+        font-weight: 400;
+        line-height: 1.55;
+    }
+
+    .info-note {
+        margin: 4px 0 0;
+        color: #6b7280;
+        font-size: 0.8125rem;
+    }
+
+    /* Компактный кабинет на телефоне */
+    @media (max-width: 767px) {
+        .mobile-page-container.cabinet-page {
+            margin-top: 0 !important;
+            padding-top: 12px;
+        }
+
+        .cabinet-page .profile-header {
+            gap: 12px;
+            margin-bottom: 12px !important;
+        }
+
+        .cabinet-page .profile-header h2 {
+            margin: 0;
+            font-size: 1.375rem;
+        }
+
+        .cabinet-page .profile-header-actions .btn,
+        .cabinet-page .cabinet-edit-btn {
+            min-height: 46px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.9375rem;
+        }
+
+        .cabinet-page .cabinet-edit-btn,
+        .cabinet-page .card.profile-card {
+            margin-bottom: 12px !important;
+        }
+
+        .cabinet-page .card.profile-card:active {
+            transform: none;
+        }
+
+        .cabinet-page .card .card-title.cabinet-card-head {
+            padding: 11px 14px;
+            font-size: 1rem;
+        }
+
+        /* Объявления */
+        .cabinet-page .profile-announcements-accordion .accordion-button {
+            min-height: 54px;
+            padding: 8px 14px !important;
+            font-size: 0.9375rem;
+        }
+
+        .cabinet-page .announcement-icon {
+            width: 34px;
+            height: 34px;
+        }
+
+        .cabinet-page .profile-announcements-accordion .accordion-body {
+            padding: 12px 14px;
+        }
+
+        .cabinet-page .ads-section .accordion-body .btn:not(.btn-sm) {
+            min-height: 44px;
+            margin-bottom: 0;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 0.9375rem;
+        }
+
+        .cabinet-page .ads-section .accordion-body p.text-muted {
+            margin: 0;
+            padding: 0 !important;
+        }
+
+        /* Список поданных объявлений внутри раздела */
+        .cabinet-page .profile-announcements-accordion .accordion {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .cabinet-page .profile-announcements-accordion .accordion .accordion-button {
+            padding: 9px 12px !important;
+        }
+
+        .cabinet-page .profile-announcements-accordion .accordion .accordion-body {
+            padding: 10px 12px !important;
+        }
+
+        .cabinet-page .profile-announcements-accordion .accordion .text-muted {
+            margin: 0 !important;
+            padding: 0;
+        }
+
+        .cabinet-page .profile-announcements-accordion .accordion .text-muted i {
+            margin: 0 2px 0 0;
+        }
+
+        /* «С … По …» в одну строку */
+        .cabinet-page .ads-section .accordion .col-md-6 .flex-column:not(:has(.countdown-timer)) {
+            flex-flow: row wrap !important;
+            column-gap: 14px !important;
+        }
+
+        .cabinet-page .ads-section .accordion .delete-ad-btn,
+        .cabinet-page .ads-section .accordion .btn-sm {
+            min-height: 36px;
+            padding: 5px 12px !important;
+        }
+
+        /* Заполненность: процент уже есть в бейдже, полоса без подписи */
+        .cabinet-page .progress-section > .card-body {
+            padding: 14px;
+        }
+
+        .cabinet-page .progress-section .mb-3 {
+            margin-bottom: 10px !important;
+        }
+
+        .cabinet-page .progress-section .card-title {
+            font-size: 1rem;
+        }
+
+        .cabinet-page .progress-section .badge {
+            padding: 5px 10px;
+            font-size: 0.8125rem !important;
+        }
+
+        .cabinet-page .progress-section .progress {
+            height: 8px !important;
+        }
+
+        .cabinet-page .progress-section .progress-bar span {
+            display: none;
+        }
+
+        /* Информация */
+        .cabinet-page .card.info-card > .card-body {
+            padding: 2px 14px 10px;
+        }
+
+        .cabinet-page .info-row {
+            gap: 12px;
+            padding: 9px 0;
+            font-size: 0.9375rem;
+        }
+
+        .cabinet-page .info-row dt {
+            flex-basis: 76px;
+        }
+
+        .cabinet-page .info-row-about {
+            gap: 2px;
+        }
+
+        .cabinet-page .info-row-about dt {
+            flex-basis: auto;
+        }
+
+        /* Фотографии */
+        .cabinet-page .card-body:has(> .photos-title) {
+            padding: 14px;
+        }
+
+        .cabinet-page .card .photos-title {
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .cabinet-page .photos-grid {
+            gap: 8px;
+        }
+
+        .cabinet-page .photos-grid img {
+            height: auto;
+            aspect-ratio: 1;
+        }
+    }
 </style>
 
-<div class="mobile-page-container mt-3 mt-md-4">
+<div class="mobile-page-container cabinet-page mt-3 mt-md-4">
     <?php foreach (['success_message' => 'success', 'error_message' => 'danger'] as $flashKey => $flashClass): ?>
         <?php if (!empty($_SESSION[$flashKey])): ?>
             <div class="alert alert-<?= $flashClass ?>"><?= Helper::escape($_SESSION[$flashKey]) ?></div>
@@ -355,7 +668,7 @@ ob_start();
             <a href="<?= BASE_URL ?>profile/earnings" class="btn btn-success">
                 <i class="bi bi-cash-coin"></i> Мой заработок
             </a>
-            <a href="<?= BASE_URL ?>profile/edit" class="btn btn-primary">
+            <a href="<?= BASE_URL ?>profile/edit" class="btn btn-primary d-none d-md-inline-block">
                 <i class="bi bi-pencil"></i> Редактировать профиль
             </a>
         </div>
@@ -409,10 +722,10 @@ ob_start();
     }
     ?>
     <div class="card mb-4 profile-card ads-section">
+        <h5 class="card-title cabinet-card-head">
+            <i class="bi bi-megaphone"></i> Мои объявления
+        </h5>
         <div class="card-body">
-            <h5 class="card-title text-center">
-                <i class="bi bi-megaphone"></i> Мои объявления
-            </h5>
 
             <div class="accordion profile-announcements-accordion" id="profileAnnouncementsAccordion">
                 <!-- Мероприятия -->
@@ -424,7 +737,7 @@ ob_start();
                             aria-expanded="false"
                             aria-controls="eventsSection">
                             <span class="d-flex align-items-center gap-2 w-100">
-                                <i class="bi bi-calendar-event"></i>
+                                <span class="announcement-icon"><i class="bi bi-calendar-event"></i></span>
                                 <span>Создать мероприятие</span>
                                 <?php if ($hasActiveEvent): ?>
                                     <?php if (($userEvent['status'] ?? '') === 'pending'): ?>
@@ -503,7 +816,7 @@ ob_start();
                             aria-expanded="false"
                             aria-controls="datesSection">
                             <span class="d-flex align-items-center gap-2 w-100">
-                                <i class="bi bi-heart-fill"></i>
+                                <span class="announcement-icon"><i class="bi bi-heart"></i></span>
                                 <span>Создать свидание</span>
                                 <?php if ($hasActiveDate): ?>
                                     <span class="badge bg-info ms-auto me-2">Активно</span>
@@ -564,7 +877,7 @@ ob_start();
                             aria-expanded="false"
                             aria-controls="adsSection">
                             <span class="d-flex align-items-center gap-2 w-100">
-                                <i class="bi bi-bullhorn"></i>
+                                <span class="announcement-icon"><i class="bi bi-badge-ad"></i></span>
                                 <span>Подать рекламу</span>
                                 <?php if ($hasAdToPay): ?>
                                     <span class="badge bg-primary ms-auto me-2">Ждёт оплаты</span>
@@ -774,6 +1087,11 @@ ob_start();
         </div>
     </div>
 
+    <!-- На мобильных кнопка стоит под объявлениями, на десктопе — в шапке -->
+    <a href="<?= BASE_URL ?>profile/edit" class="btn btn-primary w-100 mb-4 d-md-none cabinet-edit-btn">
+        <i class="bi bi-pencil"></i> Редактировать профиль
+    </a>
+
     <!-- Ползунок заполняемости профиля -->
     <?php
     // Рассчитываем процент заполняемости
@@ -875,16 +1193,19 @@ ob_start();
     <?php endif; ?>
 
     <!-- Информация о пользователе -->
-    <div class="card mb-4 profile-card">
+    <div class="card mb-4 profile-card info-card">
+        <h5 class="card-title cabinet-card-head">
+            <i class="bi bi-person"></i> Информация
+        </h5>
         <div class="card-body info-section">
-            <h5 class="card-title">Информация</h5>
+            <dl class="info-list">
             <?php if (!empty($user['full_name'])): ?>
-                <p><strong>ФИО:</strong> <?= Helper::escape($user['full_name']) ?></p>
+                <div class="info-row"><dt>ФИО</dt><dd><?= Helper::escape($user['full_name']) ?></dd></div>
             <?php endif; ?>
-            <p><strong>Email:</strong> <?= Helper::escape($user['email']) ?></p>
-            <p><strong>Пол:</strong> <?= $user['gender'] === 'male' ? 'Мужской' : ($user['gender'] === 'female' ? 'Женский' : 'Не указан') ?></p>
-            <p><strong>Возраст:</strong> <?= $user['age'] ?? 'Не указан' ?></p>
-            <p><strong>Страна:</strong> <?= Helper::escape($user['country'] ?? 'Не указана') ?></p>
+            <div class="info-row"><dt>Email</dt><dd><?= Helper::escape($user['email']) ?></dd></div>
+            <div class="info-row"><dt>Пол</dt><dd><?= $user['gender'] === 'male' ? 'Мужской' : ($user['gender'] === 'female' ? 'Женский' : 'Не указан') ?></dd></div>
+            <div class="info-row"><dt>Возраст</dt><dd><?= $user['age'] ?? 'Не указан' ?></dd></div>
+            <div class="info-row"><dt>Страна</dt><dd><?= Helper::escape($user['country'] ?? 'Не указана') ?></dd></div>
             <?php
             $city = $user['city'] ?? 'Не указан';
             if ($city !== 'Не указан') {
@@ -914,14 +1235,13 @@ ob_start();
                 }
             }
             ?>
-            <p><strong>Город:</strong> <?= Helper::escape($city) ?></p>
+            <div class="info-row"><dt>Город</dt><dd><?= Helper::escape($city) ?></dd></div>
             <?php if (!empty($user['about'])): ?>
-                <p><strong>О себе:</strong> <?= Helper::escape($user['about']) ?></p>
+                <div class="info-row info-row-about"><dt>О себе</dt><dd><?= Helper::escape($user['about']) ?></dd></div>
             <?php endif; ?>
+            </dl>
             <?php if ($user['age_changes_count'] > 0): ?>
-                <p class="text-muted mt-3">
-                    <small><i class="bi bi-info-circle"></i> Возраст изменен <?= $user['age_changes_count'] ?> раз(а) из 2 возможных</small>
-                </p>
+                <p class="info-note"><i class="bi bi-info-circle"></i> Возраст изменен <?= $user['age_changes_count'] ?> раз(а) из 2 возможных</p>
             <?php endif; ?>
         </div>
     </div>
