@@ -1,11 +1,12 @@
 <?php
 /**
- * Удаляет все тестовые мероприятия, которыми раньше наполняли ленту.
+ * Удаляет тестовые мероприятия без настоящего фото, которыми раньше наполняли ленту.
  *
  * Просмотр (ничего не меняет): php scripts/cleanup_test_events.php
  * Удаление:                    php scripts/cleanup_test_events.php --apply
  *
  * Тестовым считается мероприятие, у которого и название, и описание совпадают с шаблоном.
+ * Мероприятия с загруженным фото (не заглушкой seed_event_*) остаются.
  * Мероприятия с перепиской или платежами не удаляются.
  * Постоянные мероприятия (is_demo = 1) не затрагиваются.
  */
@@ -37,11 +38,20 @@ $find = $db->prepare("
     ORDER BY e.id
 ");
 
+$hasRealPhoto = static function (array $event) use ($photosDir): bool {
+    $photo = (string)($event['photo'] ?? '');
+    return $photo !== '' && strpos($photo, 'seed_event_') !== 0 && is_file($photosDir . $photo);
+};
+
 $toDelete = [];
 foreach (require __DIR__ . '/seed_event_templates.php' as $template) {
     $find->execute([$template['title'], $template['description']]);
     foreach ($find->fetchAll() as $event) {
         $line = "#{$event['id']} {$event['title']} ({$event['event_date']}), автор #{$event['user_id']}";
+        if ($hasRealPhoto($event)) {
+            echo "[оставляем: есть фото] {$line}\n";
+            continue;
+        }
         if ($event['in_use']) {
             echo "[оставляем: есть переписка или платёж] {$line}\n";
             continue;
@@ -52,7 +62,7 @@ foreach (require __DIR__ . '/seed_event_templates.php' as $template) {
 }
 
 if (!$apply) {
-    echo "\nНайдено тестовых мероприятий: " . count($toDelete) . ". Ничего не удалено; для удаления добавьте --apply\n";
+    echo "\nНайдено тестовых мероприятий без фото: " . count($toDelete) . ". Ничего не удалено; для удаления добавьте --apply\n";
     exit;
 }
 
@@ -62,10 +72,10 @@ if ($toDelete) {
     $db->prepare("DELETE FROM events WHERE id IN ($marks)")->execute($ids);
 }
 
-// Сгенерированные заглушки больше не нужны; загруженные вручную фото не трогаем
+// Сгенерированные заглушки больше не нужны
 foreach ($toDelete as $event) {
     if ($event['photo'] === 'seed_event_' . $event['id'] . '.jpg' && is_file($photosDir . $event['photo'])) {
         unlink($photosDir . $event['photo']);
     }
 }
-echo "\nУдалено тестовых мероприятий: " . count($toDelete) . "\n";
+echo "\nУдалено тестовых мероприятий без фото: " . count($toDelete) . "\n";
