@@ -14,6 +14,8 @@ $selectedCard = (int)($old['card_id'] ?? 0) ?: (int)($cards[0]['id'] ?? 0);
         <h2 class="earn-panel-title">Вывод средств</h2>
         <?php if ($available <= 0): ?>
             <p class="mb-0 text-muted">Сейчас нечего выводить. Доступная сумма появится после начислений.</p>
+        <?php elseif (empty($cards) && VtbPayment::bindingsEnabled()): ?>
+            <p class="mb-0 text-muted">Доступно <?= Helper::escape(Partner::formatMoney($available)) ?>. Вывод на привязанную карту пока недоступен.</p>
         <?php elseif (empty($cards)): ?>
             <p class="text-muted">Доступно <?= Helper::escape(Partner::formatMoney($available)) ?>. Сначала добавьте карту, на которую придут деньги.</p>
             <a href="<?= BASE_URL ?>profile/earnings/cards" class="btn btn-success"><i class="bi bi-credit-card"></i> Добавить карту</a>
@@ -36,7 +38,9 @@ $selectedCard = (int)($old['card_id'] ?? 0) ?: (int)($cards[0]['id'] ?? 0);
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <div class="form-text"><a href="<?= BASE_URL ?>profile/earnings/cards">Добавить другую карту</a></div>
+                    <?php if (!VtbPayment::bindingsEnabled()): ?>
+                        <div class="form-text"><a href="<?= BASE_URL ?>profile/earnings/cards">Добавить другую карту</a></div>
+                    <?php endif; ?>
                 </div>
                 <div class="col-12">
                     <button type="submit" class="btn btn-success">

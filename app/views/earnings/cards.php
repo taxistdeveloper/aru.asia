@@ -50,13 +50,13 @@ $showBankCards = $bindingsEnabled || $bankCards;
                     <div class="form-text">Номер, срок и CVC вы введёте на странице банка. Деньги не спишутся.</div>
                 </form>
             <?php endif; ?>
-            <p class="earn-note mb-0">Выплаты пока приходят только по IBAN. Добавьте его ниже.</p>
+            <p class="earn-note mb-0">Вывод на привязанную карту пока недоступен.</p>
         </section>
     <?php endif; ?>
 
-    <?php if (empty($cards)): ?>
+    <?php if (empty($cards) && !$showBankCards): ?>
         <div class="earn-empty mb-3">Пока нет карт. Добавьте карту, на которую хотите получать выплаты.</div>
-    <?php else: ?>
+    <?php elseif ($cards): ?>
         <section class="earn-panel">
             <h2 class="earn-panel-title"><?= $showBankCards ? 'IBAN для выплат' : 'Мои карты' ?></h2>
             <?php foreach ($cards as $card): ?>
@@ -78,9 +78,9 @@ $showBankCards = $bindingsEnabled || $bankCards;
         </section>
     <?php endif; ?>
 
-    <?php if (count($cards) < PartnerCard::MAX_PER_USER): ?>
+    <?php if (!$bindingsEnabled && count($cards) < PartnerCard::MAX_PER_USER): ?>
         <section class="earn-panel mb-0">
-            <h2 class="earn-panel-title"><?= $showBankCards ? 'Добавить IBAN' : 'Добавить карту' ?></h2>
+            <h2 class="earn-panel-title">Добавить карту</h2>
             <form method="POST" action="<?= BASE_URL ?>profile/earnings/cards" class="row g-3">
                 <input type="hidden" name="form_token" value="<?= Helper::escape($formToken) ?>">
                 <div class="col-12">
