@@ -1,0 +1,1 @@
+import {launch} from './cdp.mjs';const [,,out,...ts]=process.argv,b=await launch(),p=await b.page();await p.size(1080,1920,1);await p.goto('file://'+process.cwd()+'/index.html');await p.eval('ready');for(const t of ts){await p.eval(`seek(${t})`);await p.shot(`${out}/${String(Math.round(t*1000)).padStart(5,'0')}.jpg`,{quality:85})}b.close();process.exit(0)

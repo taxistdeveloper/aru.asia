@@ -1,0 +1,61 @@
+<!DOCTYPE html><meta charset="utf-8"><script src="data.js"></script>
+<style>
+@font-face{font-family:Head;src:url(fonts/PTSerif-Bold.ttf)}@font-face{font-family:Txt;src:url(fonts/PTSans-Regular.ttf)}@font-face{font-family:Txt;font-weight:700;src:url(fonts/PTSans-Bold.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Txt;-webkit-font-smoothing:antialiased}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.w{background:#f4f2fb;color:#17142a}.b{background:#0c0a14;color:#fff}.v{background:#667eea;color:#fff}
+h1{position:absolute;left:0;right:0;top:214px;text-align:center;font:400 104px/1.04 Head;letter-spacing:-.022em}
+h1 span{display:block;overflow:hidden;padding:.04em 0 .2em;margin-bottom:-.2em}h1 i{display:inline-block;font-style:normal}
+.dm{position:absolute;left:0;right:0;top:458px;text-align:center;font-size:31px;opacity:.7}
+.cam{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+.ph{position:absolute;left:250px;top:505px;width:580px;height:1227px;border-radius:78px;background:#000;padding:12px;box-shadow:0 46px 90px rgba(30,20,80,.32)}
+.b .ph{box-shadow:0 0 0 2px #3b3750,0 40px 120px rgba(102,126,234,.28)}.v .ph{box-shadow:0 50px 100px rgba(20,20,80,.45)}
+.ph>div{width:100%;height:100%;border-radius:67px;overflow:hidden;background:#fff;position:relative}.ph img{position:absolute;left:0;top:0;width:100%;display:block}
+.tap,.rip{position:absolute;left:0;top:0;width:74px;height:74px;margin:-37px;border-radius:50%}.tap{background:rgba(255,107,157,.55);border:4px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}.rip{border:6px solid #ff6b9d}
+.c{position:absolute;left:540px;top:0}.sub{position:absolute;left:0;right:0;text-align:center}
+.dot{position:absolute;width:92px;height:92px;margin:-46px;border-radius:50%}.d1{background:#667eea}.d2{background:#ff6b9d}
+.ring{position:absolute;width:92px;height:92px;margin:-46px;border-radius:50%;border:4px solid}
+</style><div id="root"></div>
+<script>
+const $=x=>document.getElementById(x),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),P=(t,a,d)=>cl((t-a)/d),out=x=>1-Math.pow(1-x,4),io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,mix=(a,b,k)=>a+(b-a)*k;
+const back=x=>1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
+const K=556/390,PX=(x,y)=>[250+12+x*K,505+12+y*K];
+const H=(a,b)=>`<h1><span><i class="l">${a}</i></span><span><i class="l">${b}</i></span></h1><div class="dm">Люди, фото и события на экране демонстрационные</div>`;
+const scene=(id,bg,a,b)=>`<div class="s ${bg}" id="${id}"><div class="cam" id="${id}c"><div class="ph"><div><img id="${id}i"><img id="${id}j" style="opacity:0"></div></div><div class="rip" id="${id}r"></div><div class="tap" id="${id}t"></div></div>${H(a,b)}</div>`;
+const pair=k=>`<div class="ring" id="r1${k}" style="border-color:#667eea"></div><div class="ring" id="r2${k}" style="border-color:#ff6b9d"></div><div class="dot d1" id="d1${k}"></div><div class="dot d2" id="d2${k}"></div>`;
+root.innerHTML=`<div class="s b" id="s1"><svg id="path" width="1080" height="1920" style="position:absolute"><path id="pth" fill="none" stroke="#5a5480" stroke-width="5" stroke-dasharray="3 19" stroke-linecap="round"/></svg>${pair('a')}<div class="ring" id="burst" style="border-color:#fff"></div>
+<div class="sub" id="bt" style="top:590px;font-size:52px;color:#b9b4d2">Между ними</div><div class="sub" id="km" style="top:640px;font:400 230px/1.1 Head;letter-spacing:-.03em"></div>
+<div id="logo" style="position:absolute;left:350px;top:560px;width:380px;height:380px;border-radius:86px;background:#667eea"><img src="logo.png" style="position:absolute;left:35px;top:38px;width:310px"></div>
+<div class="sub" id="nm" style="top:990px;font:400 170px/1.15 Head;letter-spacing:-.03em">aru.asia</div><div class="sub" id="ns" style="top:1205px;font-size:52px;color:#c9c4e0">Сайт знакомств и мероприятий</div></div>`
++scene('s2','w','Анкеты','с фотографиями')+scene('s3','b','Свидания','по интересам')+scene('s4','v','Афиша','мероприятий')+scene('s5','w','Всё видно','на карте')+scene('s6','b','Личный','чат')+scene('s7','w','Ставится','на телефон')
++`<div class="s b" id="s8">${pair('b')}<div class="sub" id="n8" style="top:700px;font:400 176px/1.02 Head;letter-spacing:-.03em">Нужен<br>сайт?</div><div class="sub" id="a8" style="top:1100px;font-size:88px;font-weight:700;color:#8fa1ff">@zshotaeff</div><div class="sub" id="i8" style="top:1232px;font-size:48px;line-height:1.38;color:#c9c4e0">Zhanabek, web developer<br>Сайты, веб-сервисы, приложения</div></div>`;
+// подготовленные кадры
+const IM={};for(const k in SQ)IM[k]=Array.from({length:SQ[k].n},(_,i)=>`seq/${k}/${String(i).padStart(3,'0')}.jpg`);
+let jobs=[];const cur={};
+function put(id,k,i,op=1){const e=$(id);e.style.opacity=op;if(!op)return;const src=IM[k][cl(Math.round(i),0,IM[k].length-1)];if(cur[id]!==src){cur[id]=src;e.src=src;jobs.push(e.decode())}}
+// кадр записи действия по времени, прошедшему с нажатия
+const act=(k,t)=>{const a=SQ[k].t;let i=0;while(i<a.length-1&&a[i+1]<=t)i++;return i};
+const scr=(k,u)=>u*(IM[k].length-1);
+const lines=(s,t)=>{$(s).querySelectorAll('.l').forEach((e,i)=>e.style.transform=`translateY(${mix(125,0,out(P(t,.12+i*.11,.75)))}%)`);$(s).querySelector('.dm').style.opacity=(s==='s4'?1:.7)*P(t,.7,.4)};
+const cam=(s,x,y,sc,rot=0,ox=540,oy=1118)=>$(s+'c').style.transform=`translate(${x}px,${y}px) translate(${ox}px,${oy}px) rotate(${rot}deg) scale(${sc}) translate(${-ox}px,${-oy}px)`;
+function tap(s,t,k,x,y){const [X,Y]=PX(x,y),c=$(s+'t'),r=$(s+'r');c.style.opacity=t<k?P(t,k-.4,.22):1-P(t,k+.12,.22);const pr=1-Math.abs(cl((t-k)/.2,-1,1));c.style.transform=`translate(${X+(1-out(P(t,k-.5,.45)))*90}px,${Y+(1-out(P(t,k-.5,.45)))*130}px) scale(${1.2-.42*pr})`;const q=out(P(t,k,.6));r.style.opacity=t>=k?1-q:0;r.style.transform=`translate(${X}px,${Y}px) scale(${.6+q*2.2})`}
+function dots(k,t,y,xs,meet){let x=xs[0];xs.forEach((v,i)=>{if(i)x=mix(x,v,out(P(t,meet-(xs.length-1-i)*.5-.12,.3)))});for(const [n,s] of [[1,-1],[2,1]]){const X=540+s*x,h=Math.sin(Math.PI*P(t%.5,0,.3))*.13;$('d'+n+k).style.left=$('r'+n+k).style.left=X+'px';$('d'+n+k).style.top=$('r'+n+k).style.top=y+'px';$('d'+n+k).style.transform=`scale(${1+h})`;const q=(t%.5)/.5;$('r'+n+k).style.transform=`scale(${1+q*1.7})`;$('r'+n+k).style.opacity=(1-q)*.75}return x}
+const show=(l,v)=>l.forEach(e=>$(e).style.visibility=v?'inherit':'hidden');
+const SC=[['s1',0,4],['s2',4,10],['s3',10,16],['s4',16,20],['s5',20,24],['s6',24,30],['s7',30,34],['s8',34,39]];window.DUR=39;
+// откуда раскрывается сцена: место последнего нажатия
+const FROM={s2:[540,750],s3:[430,1090],s4:[540,1000],s5:[540,980],s6:[700,1080],s7:[840,1440],s8:[540,1300]};
+const F={
+s1(t){const on=t<1.5,x=dots('a',t,1010,[400,250,120,0],1.5);show(['d1a','d2a','r1a','r2a','bt','km','path'],on);show(['burst','logo','nm','ns'],!on);$('km').textContent=t<.5?'50 км':t<1?'5 км':'500 м';$('km').style.transform=`scale(${1.1-.1*out(P(t%.5,0,.3))})`;$('pth').setAttribute('d',`M${540-x+62} 1010 Q540 ${1010+x*.55} ${540+x-62} 1010`);$('pth').style.opacity=x>90?1:0;
+ const q=P(t,1.5,.55);$('logo').style.transform=`translateY(${mix(260,0,out(q))}px) scale(${mix(.2,1,q<1?back(q):1)})`;$('logo').style.borderRadius=mix(190,86,q)+'px';const b=out(P(t,1.5,.8));$('burst').style.left='540px';$('burst').style.top='1010px';$('burst').style.transform=`scale(${1+b*13})`;$('burst').style.opacity=1-b;
+ for(const [e,a] of [['nm',2],['ns',2.25]]){const z=out(P(t,a,.8));$(e).style.opacity=z;$(e).style.transform=`translateY(${mix(60,0,z)}px)`}},
+s2(t){lines('s2',t);const k=out(P(t,-.15,1.1));cam('s2',0,mix(1150,0,k),.95*mix(1,1.03,P(t,1,5)),0);put('s2i','feed',scr('feed',io(P(t,1,1.7))));tap('s2',t,4,110,420);put('s2j','view',0,P(t,4.06,.14))},
+s3(t){lines('s3',t);const k=out(P(t,-.15,1.1)),z=io(P(t,3.9,.8));cam('s3',mix(900,0,k),0,mix(.95,1.03,z),mix(14,0,k),540,505);if(t<4)put('s3i','dates',scr('dates',io(P(t,1,1.7))));else put('s3i','datem',act('datem',t-4));tap('s3',t,4,195,350)},
+s4(t){lines('s4',t);const k=out(P(t,-.15,1)),z=io(P(t,1.7,.7));$('s4c').style.transform=`translate(0,${mix(1200,0,k)}px)`;$('s4c').firstElementChild.style.transform=`perspective(2400px) rotateX(${mix(16,0,z)}deg) rotateY(${mix(-20,0,z)}deg) rotateZ(${mix(4,0,z)}deg) scale(${mix(.98,1,z)})`;if(t<2)put('s4i','events',scr('events',io(P(t,.4,1.3))));else put('s4i','eventm',act('eventm',t-2));tap('s4',t,2,195,300)},
+s5(t){lines('s5',t);const k=out(P(t,-.15,1)),z=io(P(t,1.6,1.6));cam('s5',mix(-900,0,k),0,mix(.95,1.24,z),mix(-12,0,k),540,505);put('s5i','map',t<2?0:act('map',t-2));tap('s5',t,2,307,412)},
+s6(t){const k=out(P(t,-.15,1)),z=io(P(t,1.4,.6));lines('s6',t);const h=$('s6').querySelector('h1'),o=1-P(t,1.15,.3);h.style.opacity=o;$('s6').querySelector('.dm').style.opacity=.7*P(t,.7,.4)*o;$('d6').style.opacity=.7*P(t,2,.4);cam('s6',0,mix(1150,0,k)-z*640,mix(.95,1.52,z),0,540,1118);put('s6i','chat',t<2?0:Math.floor((t-2)/.125+1e-6)+1);$('s6t').style.opacity=$('s6r').style.opacity=0},
+s7(t){lines('s7',t);const k=out(P(t,-.15,1));cam('s7',0,mix(1150,0,k)-22,.93);if(t<2)put('s7i','snow',t*30);else put('s7i','pwa',act('pwa',t-2));tap('s7',t,2,317,730)},
+s8(t){dots('b',t,600,[380,240,110,0],1.5);const m=out(P(t,1.5,.5));for(const e of ['d1b','d2b'])$(e).style.opacity=1;$('d2b').style.clipPath=t>=1.5?'inset(0 0 0 50%)':'none';for(const [e,a] of [['n8',.05],['a8',.5],['i8',1]]){const z=out(P(t,a,.8));$(e).style.opacity=z;$(e).style.transform=`translateY(${mix(70,0,z)}px)`}}};
+window.seek=async t=>{jobs=[];t+=1e-6;SC.forEach(([id,a,b],i)=>{const e=$(id),on=t>=a&&t<b+(i<SC.length-1?.5:1);e.style.visibility=on?'visible':'hidden';if(!on)return;e.style.zIndex=i;F[id](t-a);const w=P(t,a,.48);e.style.clipPath=i&&w<1?`circle(${io(w)*1650+4}px at ${FROM[id][0]}px ${FROM[id][1]}px)`:'none'});await Promise.all(jobs)};
+$('s6').insertAdjacentHTML('beforeend','<div class="dm" id="d6" style="top:1440px">Переписка на экране демонстрационная</div>');
+window.ready=(async()=>{await Promise.all(['100px Head','40px Txt','700 40px Txt'].map(f=>document.fonts.load(f,'Аб')));await Promise.all([...document.images].filter(i=>i.getAttribute('src')).map(i=>i.decode()));if(![...document.fonts].every(f=>f.status==='loaded'))throw new Error('шрифт');await seek(0)})();
+</script>
